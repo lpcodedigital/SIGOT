@@ -38,7 +38,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 - Verify: pasos 3 y 4 (eslint, tsc, build) pasan.
 
 ## TASK-04 — Docker Compose dev + init de BD (roles y PostGIS)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (infra)
 - allowed_files: ["infra/", "backend/Dockerfile", "frontend/Dockerfile", ".env.example", "Makefile"]
 - Entregable: compose base + override dev; `db` con healthcheck e imagen
@@ -52,7 +52,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
   el init script es reejecutable sin error (idempotencia).
 
 ## TASK-05 — verify.sh + CI
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (config)
 - allowed_files: ["scripts/verify.sh", ".github/workflows/"]
 - Entregable: verify.sh fail-fast con los 5 pasos del plan; workflow de

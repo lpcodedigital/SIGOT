@@ -135,3 +135,70 @@
   `spec/features/00-bootstrap/task.md`.
 - Desviaciones: ninguna de producto. Nota: `verify.sh` llega en TASK-05; se
   ejecutó el verify propio de la tarea (mismo criterio que TASK-01/TASK-02).
+
+## 2026-12-03 — 00-bootstrap TASK-04 (Trabajador)
+
+- Corrección dentro de TASK-04. **Decisión del Humano (2026-12-03):** exponer
+  la BD solo para desarrollo. Se añadió `db.ports` en
+  `infra/docker-compose.dev.yml`. El bind exacto `127.0.0.1:5432:5432` no fue
+  posible porque el host tiene un PostgreSQL 16 nativo
+  (`/Library/PostgreSQL/16`, PID 325) escuchando en `*:5432`; por nueva
+  autorización del Humano (2026-12-03) se usó el puerto alterno loopback
+  `127.0.0.1:5433:5432`. No se tocó `infra/docker-compose.yml` ni
+  `infra/db/init/010-roles.sql`.
+- Entregable: compose dev con `db` expuesto en loopback `127.0.0.1:5433->5432`;
+  resto de TASK-04 intacto (db PostGIS pineada por digest, init idempotente,
+  backend/frontend contra la db, `Makefile`).
+- Verify: `down -v` + `make init-db` desde cero y segunda ejecución idempotente
+  → OK; `PostGIS_Version()` → 3.5; roles `sigot_app` (sin
+  CREATEDB/SUPERUSER/BYPASSRLS) y `sigot_migrate` (CREATEDB, sin BYPASSRLS);
+  `GET /api/v1/health/` → `{"status":"ok","db":"ok","version":"0.1.0"}`;
+  acceso TCP con el cliente PostgreSQL 16 del host por `127.0.0.1:5433` → OK.
+  `docker compose ps`: `sigot-db-1 ... 127.0.0.1:5433->5432/tcp`.
+- Archivos: `infra/docker-compose.dev.yml`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/00-bootstrap/task.md`.
+- Desviaciones: puerto `5433` en lugar de `5432` (autorizado por el Humano
+  2026-12-03 por conflicto con el PostgreSQL 16 local). `scripts/verify.sh`
+  todavía no existe (TASK-05), por lo que se ejecutó el verify propio de
+  TASK-04. Gate humano → `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-03 — Aprobación del Humano (00-bootstrap TASK-04)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-04 (Docker Compose dev +
+  init de BD). Se marca COMPLETED. Observación registrada: `scripts/verify.sh`
+  aún no existe (lo entrega TASK-05), por lo que el verify usado fue el propio
+  de TASK-04 (arranque limpio + init idempotente + PostGIS + roles + health).
+- Estado: TASK-04 COMPLETED; siguiente TASK-05 (verify.sh + CI), `gate:
+  humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 00-bootstrap TASK-05 (Trabajador)
+
+- Entregable: `scripts/verify.sh` (puerta única fail-fast, 5 pasos del plan:
+  aprovisionamiento idempotente de BD + ruff + pytest contra la BD del compose
+  + eslint/tsc + build + deriva de dependencias directas vs `tech-stack.md`
+  ejecutada en contenedor) y `.github/workflows/ci.yml` (job `verify` con la
+  misma ruta compose dev + init + `verify.sh`, `.env.dev` sintético en CI, logs
+  en fallo y protección de rama documentada en comentario).
+- Verify: `scripts/verify.sh` verde — ruff OK; pytest 1 passed; eslint + tsc
+  OK; build OK (878.87 kB); deriva "Sin deriva: 44 dependencias directas".
+  YAML del workflow validado (job `verify`, 5 steps). Evidencia local
+  equivalente: aún no hay remoto/PR, por lo que no hay CI de GitHub que
+  ejecutar (se anota aquí, conforme a la tarea).
+- Archivos: `scripts/verify.sh`, `.github/workflows/ci.yml`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/00-bootstrap/task.md`.
+- Desviaciones: el init de BD se aplica por stdin
+  (`psql < infra/db/init/010-roles.sql`) en verify.sh y en CI en lugar de
+  `-f /opt/sigot/init/010-roles.sql`, porque bajo Docker Desktop el bind-mount
+  de `infra/db/init` aparece vacío dentro del contenedor. Es funcionalmente
+  idéntico (mismo script, idempotente) y más robusto en local y CI. Gate
+  humano (config) → `READY_FOR_REVIEW`.
+
+## 2026-12-03 — Aprobación del Humano (00-bootstrap TASK-05)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-05 (verify.sh + CI) con la
+  desviación del init por stdin. Se marca COMPLETED.
+- Estado: TASK-05 COMPLETED; siguiente TASK-06 (tarea de punta a punta + cierre
+  de feature), `gate: humano (cierre de feature)`. Puede iniciarse con
+  `/start-task`.
