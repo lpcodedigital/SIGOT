@@ -109,3 +109,29 @@
 - Desviaciones: ninguna de producto. Nota: `.env.example` se añadió tras la
   corrección del Orquestador del 2026-12-03 (ver ISSUE arriba). `verify.sh`
   aún no existe (TASK-05); se ejecutó el verify propio de la tarea.
+
+## 2026-12-03 — 00-bootstrap TASK-03 (Trabajador)
+
+- Entregable: frontend Vite 8 + React 19 + Refine 5 + MUI 6.5.0 con
+  `dataProvider` propio sobre axios, página `/health` que consume
+  `/api/v1/health/`, layout MUI institucional, eslint 10 flat config, prettier,
+  vitest, TS 5.9.3 estricto; `package.json` con versiones EXACTAS de
+  `tech-stack.md` y `package-lock.json` comprometido.
+- Verify: `scripts/verify.sh` aún no existe (TASK-05), así que se ejecutaron
+  los pasos propios de la tarea con Node 26.14.0 (contenedor
+  `node:26-alpine`): `eslint .` → OK; `tsc --noEmit` → OK; `vitest run` →
+  3/3 passed; `npm run build` → OK (878 kB, warning de tamaño de chunk, no
+  error); `prettier --check .` → OK. Deriva de dependencias directas contra
+  `tech-stack.md` → sin discrepancias.
+- Archivos: `frontend/package.json`, `frontend/package-lock.json`,
+  `frontend/index.html`, `frontend/tsconfig.json`, `frontend/vite.config.ts`,
+  `frontend/eslint.config.js`, `frontend/.prettierrc.json`,
+  `frontend/.prettierignore`, `frontend/.gitignore`,
+  `frontend/src/App.tsx`, `frontend/src/main.tsx`,
+  `frontend/src/dataProvider.ts`, `frontend/src/dataProvider.test.ts`,
+  `frontend/src/lib/api.ts`, `frontend/src/pages/Health.tsx`,
+  `frontend/src/vite-env.d.ts`; se eliminó `frontend/.gitkeep`. Bookkeeping:
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/00-bootstrap/task.md`.
+- Desviaciones: ninguna de producto. Nota: `verify.sh` llega en TASK-05; se
+  ejecutó el verify propio de la tarea (mismo criterio que TASK-01/TASK-02).
