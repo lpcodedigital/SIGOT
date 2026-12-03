@@ -135,3 +135,39 @@
   `spec/features/00-bootstrap/task.md`.
 - Desviaciones: ninguna de producto. Nota: `verify.sh` llega en TASK-05; se
   ejecutó el verify propio de la tarea (mismo criterio que TASK-01/TASK-02).
+
+## 2026-12-03 — 00-bootstrap TASK-04 (Trabajador)
+
+- Corrección dentro de TASK-04. **Decisión del Humano (2026-12-03):** exponer
+  la BD solo para desarrollo. Se añadió `db.ports` en
+  `infra/docker-compose.dev.yml`. El bind exacto `127.0.0.1:5432:5432` no fue
+  posible porque el host tiene un PostgreSQL 16 nativo
+  (`/Library/PostgreSQL/16`, PID 325) escuchando en `*:5432`; por nueva
+  autorización del Humano (2026-12-03) se usó el puerto alterno loopback
+  `127.0.0.1:5433:5432`. No se tocó `infra/docker-compose.yml` ni
+  `infra/db/init/010-roles.sql`.
+- Entregable: compose dev con `db` expuesto en loopback `127.0.0.1:5433->5432`;
+  resto de TASK-04 intacto (db PostGIS pineada por digest, init idempotente,
+  backend/frontend contra la db, `Makefile`).
+- Verify: `down -v` + `make init-db` desde cero y segunda ejecución idempotente
+  → OK; `PostGIS_Version()` → 3.5; roles `sigot_app` (sin
+  CREATEDB/SUPERUSER/BYPASSRLS) y `sigot_migrate` (CREATEDB, sin BYPASSRLS);
+  `GET /api/v1/health/` → `{"status":"ok","db":"ok","version":"0.1.0"}`;
+  acceso TCP con el cliente PostgreSQL 16 del host por `127.0.0.1:5433` → OK.
+  `docker compose ps`: `sigot-db-1 ... 127.0.0.1:5433->5432/tcp`.
+- Archivos: `infra/docker-compose.dev.yml`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/00-bootstrap/task.md`.
+- Desviaciones: puerto `5433` en lugar de `5432` (autorizado por el Humano
+  2026-12-03 por conflicto con el PostgreSQL 16 local). `scripts/verify.sh`
+  todavía no existe (TASK-05), por lo que se ejecutó el verify propio de
+  TASK-04. Gate humano → `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-03 — Aprobación del Humano (00-bootstrap TASK-04)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-04 (Docker Compose dev +
+  init de BD). Se marca COMPLETED. Observación registrada: `scripts/verify.sh`
+  aún no existe (lo entrega TASK-05), por lo que el verify usado fue el propio
+  de TASK-04 (arranque limpio + init idempotente + PostGIS + roles + health).
+- Estado: TASK-04 COMPLETED; siguiente TASK-05 (verify.sh + CI), `gate:
+  humano`. Puede iniciarse con `/start-task`.
