@@ -14,12 +14,17 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 - Verify: JSON válido; git repo inicializado.
 
 ## TASK-02 — Backend Django arrancando
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: auto
-- allowed_files: ["backend/", "pyproject.toml", "uv.lock"]
+- allowed_files: ["backend/", "pyproject.toml", "uv.lock", ".env.example"]
 - Entregable: proyecto Django con uv (ver plan §Backend), settings
   base/dev/prod, health check con chequeo de BD, `test_smoke.py` verde,
-  ruff configurado, dependencias EXACTAS de tech-stack.md en pyproject.
+  ruff configurado, dependencias EXACTAS de tech-stack.md en pyproject, y
+  `.env.example` en la raíz con las variables del catálogo del plan §Backend
+  vigentes en esta feature (plantilla SIN valores).
+  (**Corrección 2026-12-03:** `.env.example` añadido a allowed_files; el plan
+  ya lo declaraba entregable de TASK-02 pero el archivo faltaba aquí.
+  Hallazgo reportado por el Trabajador, registrado en history.md.)
 - Verify: pasos 1 y 2 (ruff, pytest) pasan.
 
 ## TASK-03 — Frontend Vite + Refine + MUI (tarea humo)
