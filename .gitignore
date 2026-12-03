@@ -1,0 +1,42 @@
+# ── Secretos y entorno (NUNCA commitear) ──────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Python / Django / uv ──────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+db.sqlite3
+staticfiles/
+media/                  # uploads locales (StoredFile) — jamás en git
+
+# ── Node / Vite ───────────────────────────────────────────────────
+node_modules/
+frontend/dist/
+*.local
+
+# ── Infra / Docker / datos ────────────────────────────────────────
+infra/data/             # volúmenes locales si se mapean a carpeta
+*.dump
+*.sql.gz
+backups/
+
+# ── Sistema operativo / editores ──────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ── Artefactos del proyecto ───────────────────────────────────────
+logs/
+*.log
