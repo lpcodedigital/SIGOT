@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "00-bootstrap",
-  "tarea_activa": "TASK-03",
+  "tarea_activa": "TASK-04",
   "estado": "TODO",
   "spec": "spec/features/00-bootstrap/spec.md",
   "plan": "spec/features/00-bootstrap/plan.md",
   "task": "spec/features/00-bootstrap/task.md",
-  "allowed_files": ["frontend/"]
+  "allowed_files": ["infra/", "backend/Dockerfile", "frontend/Dockerfile", ".env.example", "Makefile"]
 }

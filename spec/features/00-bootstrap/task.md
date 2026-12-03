@@ -28,7 +28,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 - Verify: pasos 1 y 2 (ruff, pytest) pasan.
 
 ## TASK-03 — Frontend Vite + Refine + MUI (tarea humo)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: auto
 - allowed_files: ["frontend/"]
 - Entregable: Refine 5 + dataProvider axios; página `/health` consumiendo la
