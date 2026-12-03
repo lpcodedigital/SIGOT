@@ -38,7 +38,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 - Verify: pasos 3 y 4 (eslint, tsc, build) pasan.
 
 ## TASK-04 — Docker Compose dev + init de BD (roles y PostGIS)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (infra)
 - allowed_files: ["infra/", "backend/Dockerfile", "frontend/Dockerfile", ".env.example", "Makefile"]
 - Entregable: compose base + override dev; `db` con healthcheck e imagen
