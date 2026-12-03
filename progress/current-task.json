@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "00-bootstrap",
-  "tarea_activa": null,
-  "estado": "IDLE",
+  "tarea_activa": "TASK-02",
+  "estado": "TODO",
   "spec": "spec/features/00-bootstrap/spec.md",
   "plan": "spec/features/00-bootstrap/plan.md",
   "task": "spec/features/00-bootstrap/task.md",
-  "allowed_files": []
+  "allowed_files": ["backend/", "pyproject.toml", "uv.lock"]
 }

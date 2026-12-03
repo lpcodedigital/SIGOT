@@ -4,7 +4,7 @@ Estados: TODO | IN_PROGRESS | READY_FOR_REVIEW | COMPLETED
 Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 
 ## TASK-01 — Repo git y verificación del arnés
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: auto
 - allowed_files: []
 - Entregable: `git init` ejecutado y verificación de que existen `AGENTS.md`,

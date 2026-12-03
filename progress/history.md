@@ -52,3 +52,31 @@
   viven en la imagen; fuera de Docker, `uv sync` gestiona `.venv/` solo.
 - Ajustes: `00-bootstrap/plan.md` (sección Makefile + reglas de tooling) y
   `00-bootstrap/task.md` (TASK-04 suma `Makefile` a sus allowed_files).
+
+## 2026-12-02 — Fix del arnés: arranque en frío (Orquestador)
+
+- **Hallazgo (reportado por el Humano):** `/start-task` no contemplaba el caso
+  `tarea_activa: null` / `estado: IDLE` (arranque en frío); un agente estricto
+  se quedaba parado. Corregido: el comando toma la primera tarea en `TODO`
+  del `task.md` apuntado por el puntero.
+- `close-task.md` aclarado: en `gate: auto` copia a `current-task.json` el id
+  y `allowed_files` de la siguiente tarea en `TODO`.
+- Nota operativa registrada: en la TUI de opencode, elegir un comando del
+  autocompletado solo lo inserta en la caja de texto; hace falta un segundo
+  Enter para enviarlo.
+
+## 2026-12-02 — 00-bootstrap TASK-01 (Trabajador)
+
+- Entregable: arnés verificado — repo git inicializado y presentes `AGENTS.md`,
+  `.gitignore`, `spec/`, `progress/`, `.opencode/command/`; `current-task.json`
+  es JSON válido. Tarea de pura verificación: sin cambios de archivos de producto.
+- Verify: `scripts/verify.sh` aún no existe (lo entrega TASK-05), por lo que se
+  ejecutó el verify propio de la tarea: `git rev-parse --is-inside-work-tree`
+  → `true`; existencia de `AGENTS.md`/`.gitignore`/`spec`/`progress`/
+  `.opencode/command` → OK; `json.load` sobre `progress/current-task.json` →
+  válido.
+- Archivos: ninguno de producto. Solo bookkeeping del ciclo:
+  `progress/current-task.json` y `spec/features/00-bootstrap/task.md`
+  (por `/start-task` y `/close-task`).
+- Desviaciones: ninguna. Nota: por el orden del bootstrap TASK-01 precede a la
+  creación de `verify.sh`, así que su verify se define en la propia tarea.
