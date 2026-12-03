@@ -80,3 +80,32 @@
   (por `/start-task` y `/close-task`).
 - Desviaciones: ninguna. Nota: por el orden del bootstrap TASK-01 precede a la
   creación de `verify.sh`, así que su verify se define en la propia tarea.
+
+## 2026-12-03 — ISSUE (00-bootstrap TASK-02)
+
+- Hallazgo: `plan.md` declaraba `.env.example` entregable de TASK-02 pero no
+  estaba en `allowed_files`; corregido por el Orquestador el 2026-12-03
+  (añadido a `allowed_files` de TASK-02).
+- Impacto: deuda de proceso (inconsistencia plan/task); no bloquea la tarea.
+- Propuesta: mantener plan y `allowed_files` alineados al escribir tareas.
+- Estado: resuelto por el Orquestador el 2026-12-03.
+
+## 2026-12-03 — 00-bootstrap TASK-02 (Trabajador)
+
+- Entregable: proyecto Django con uv (Python `==3.14.*`) y deps exactas de
+  `tech-stack.md`; settings base/dev/prod con django-environ (secretos solo
+  por entorno); `/api/v1/health/` con `SELECT 1` y `version` desde settings;
+  `test_smoke.py`; ruff; `.env.example` (plantilla sin valores) y
+  `backend/Dockerfile` multi-stage.
+- Verify: `uv run ruff check backend/` → OK; `uv run ruff format --check
+  backend/` → 12 files formatted; `uv run pytest` → 1 passed (PostgreSQL
+  temporal en contenedor, ya que el compose llega en TASK-04); `manage.py
+  check` → 0 issues.
+- Archivos: `pyproject.toml`, `uv.lock`, `.env.example`, `backend/Dockerfile`,
+  `backend/manage.py`, `backend/config/` (settings base/dev/prod, urls, views,
+  wsgi, asgi), `backend/tests/test_smoke.py`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/00-bootstrap/task.md`.
+- Desviaciones: ninguna de producto. Nota: `.env.example` se añadió tras la
+  corrección del Orquestador del 2026-12-03 (ver ISSUE arriba). `verify.sh`
+  aún no existe (TASK-05); se ejecutó el verify propio de la tarea.
