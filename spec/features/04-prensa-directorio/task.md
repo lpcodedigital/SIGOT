@@ -26,7 +26,7 @@
 - Verify: pytest.
 
 ## TASK-03 — Archivar, eliminar y reasignar
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (lógica de negocio)
 - allowed_files: ["backend/apps/prensa/", "backend/tests/", "backend/config/"]
   (**Corrección preventiva 2026-12-04:** `backend/config/` añadido por si las
