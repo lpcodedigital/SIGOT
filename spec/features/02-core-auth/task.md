@@ -1,7 +1,7 @@
 # Tareas — 02-core-auth
 
 ## TASK-01 — Endpoints JWT con cookie HttpOnly
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (auth)
 - allowed_files: ["backend/apps/core/", "backend/config/", "backend/tests/"]
 - Entregable: login/refresh/logout/me según contratos del plan; rotación con

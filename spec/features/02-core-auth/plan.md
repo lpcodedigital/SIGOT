@@ -31,6 +31,13 @@
   funcione sin CORS.
 - La tabla `token_blacklist_outstandingtoken` es de sistema (sin org); se le
   aplica RLS solo si se vuelve de negocio (no aplica).
+- **2026-12-04 — Decisión del Humano (aprueba desviación de TASK-01):**
+  `core_user` tiene RLS y el login ocurre sin contexto de tenant. Se autoriza
+  (1) la política SELECT `user_auth_lookup` acotada a `app.auth_login_email`
+  (fail-closed vía `NULLIF`; sin el setting → cero filas) y (2) el claim
+  `org_id` firmado en access/refresh para restaurar `SET LOCAL` antes de que
+  simplejwt cargue el usuario. **Supersede** la omisión del plan original, que
+  no contemplaba el lookup de autenticación sobre tabla con RLS.
 
 ## Frontend (auth mínima para poder probar)
 

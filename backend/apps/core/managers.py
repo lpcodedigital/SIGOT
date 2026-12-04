@@ -9,9 +9,18 @@ final guarantee (it fails closed: without context the policy yields zero rows).
 
 import threading
 
-from django.db import models
+from django.db import connection, models
 
 _state = threading.local()
+
+
+def set_org_context(org_id) -> None:
+    """Issue ``SET LOCAL app.current_org_id`` for the current transaction."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT set_config('app.current_org_id', %s, true)",
+            [str(org_id)],
+        )
 
 
 def set_current_org(org_id) -> None:
