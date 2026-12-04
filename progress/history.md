@@ -751,3 +751,26 @@
   lectura de los catálogos, debe ejecutarse con el rol de migración
   (`DATABASE_URL="$DATABASE_URL_MIGRATE"`), documentado en su ayuda. Gate
   `auto` → COMPLETED; siguiente TASK-04 (genéricos).
+
+## 2026-12-04 — 03-core-soporte TASK-04 (Trabajador)
+
+- Entregable: app `genericos` con modelos `Telefono`, `Correo` y `RedSocial`
+  ligados a un dueño polimórfico (`content_type` + `object_id`), org-scoped con
+  RLS; constraint parcial de un solo `principal=True` por (dueño, tipo); y
+  serializers/viewsets genéricos reutilizables. Registro en `INSTALLED_APPS` y
+  router montado en `/api/v1/genericos/`.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (74 archivos);
+  pytest 72 passed (4 nuevos de CA-04); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; RLS en 8 tablas con org_isolation + FORCE (3 nuevas).
+- Archivos: `backend/apps/genericos/` (`__init__`, `apps`, `models`,
+  `serializers`, `views`, `urls`, `migrations/0001_initial`),
+  `backend/config/settings/base.py`, `backend/config/urls.py`,
+  `backend/tests/test_genericos.py`; bookkeeping `progress/current-task.json`,
+  `progress/history.md`, `spec/features/03-core-soporte/task.md`. Todos ⊆
+  allowed_files.
+- Desviaciones: ninguna. Nota de implementación: `Meta.validators = []` en los
+  serializers para desactivar el `UniqueTogetherValidator` automático de DRF,
+  que ignora la condición del constraint parcial y bloqueaba indebidamente
+  segundos contactos no principales; la regla se valida en el serializer y el
+  constraint SQL queda como última defensa. Gate `auto` → COMPLETED; siguiente
+  TASK-05 (auditoría de cierre).

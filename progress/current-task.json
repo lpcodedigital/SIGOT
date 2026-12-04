@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "03-core-soporte",
-  "tarea_activa": "TASK-04",
+  "tarea_activa": "TASK-05",
   "estado": "TODO",
   "spec": "spec/features/03-core-soporte/spec.md",
   "plan": "spec/features/03-core-soporte/plan.md",
   "task": "spec/features/03-core-soporte/task.md",
-  "allowed_files": ["backend/apps/genericos/", "backend/tests/"]
+  "allowed_files": []
 }

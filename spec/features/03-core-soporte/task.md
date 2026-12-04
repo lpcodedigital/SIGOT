@@ -33,11 +33,16 @@
 - Verify: pytest.
 
 ## TASK-04 — Genéricos (teléfono, correo, red)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (2026-12-04)
 - Gate: auto
-- allowed_files: ["backend/apps/genericos/", "backend/tests/"]
+- allowed_files: ["backend/apps/genericos/", "backend/config/", "backend/tests/"]
+  (**supersede** 2026-12-04: la lista original omitía `backend/config/`;
+  corrección del Orquestador — sin él no se puede registrar la app en
+  `INSTALLED_APPS` ni montar rutas, mismo patrón que TASK-01/02/03).
 - Entregable: los tres modelos con owner polimórfico, RLS y constraint de
-  `principal` único; serializers/viewsets genéricos; tests de CA-04.
+  `principal` único; serializers/viewsets genéricos; registro de
+  `apps.genericos` en `INSTALLED_APPS` y router montado en `urls.py`; tests
+  de CA-04.
 - Verify: pytest (incluye paso 6 RLS).
 
 ## TASK-05 — Auditoría de cierre (Revisor, solo lectura)
