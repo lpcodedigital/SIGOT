@@ -3,6 +3,8 @@ import type {
   BaseRecord,
   CreateParams,
   CreateResponse,
+  CrudFilter,
+  CrudSort,
   DataProvider,
   DeleteOneParams,
   DeleteOneResponse,
@@ -10,6 +12,7 @@ import type {
   GetListResponse,
   GetOneParams,
   GetOneResponse,
+  Pagination,
   UpdateParams,
   UpdateResponse,
 } from "@refinedev/core";
@@ -22,8 +25,8 @@ interface PaginatedPayload<TData> {
 }
 
 export function buildResourceUrl(resource: string, id?: BaseKey): string {
-  const base = `/${resource.replace(/^\/+/, "")}`;
-  return id === undefined ? base : `${base}/${id}`;
+  const base = `/${resource.replace(/^\/+/, "").replace(/\/+$/, "")}`;
+  return id === undefined ? `${base}/` : `${base}/${id}/`;
 }
 
 function unwrapList<TData>(payload: unknown): GetListResponse<TData> {
@@ -38,6 +41,38 @@ function unwrapList<TData>(payload: unknown): GetListResponse<TData> {
   return { data: rows, total: paginated.count ?? rows.length };
 }
 
+function hasValue(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== "";
+}
+
+function toQueryParams(
+  pagination?: Pagination,
+  sorters?: CrudSort[],
+  filters?: CrudFilter[],
+): Record<string, unknown> {
+  const params: Record<string, unknown> = {};
+
+  if (pagination?.currentPage) {
+    params.page = pagination.currentPage;
+  }
+  if (pagination?.pageSize) {
+    params.page_size = pagination.pageSize;
+  }
+
+  for (const filter of filters ?? []) {
+    if ("field" in filter && hasValue(filter.value)) {
+      params[filter.field] = filter.value;
+    }
+  }
+
+  if (sorters && sorters.length > 0) {
+    const [{ field, order }] = sorters;
+    params.ordering = order === "desc" ? `-${field}` : field;
+  }
+
+  return params;
+}
+
 export const dataProvider: DataProvider = {
   getApiUrl: () => API_BASE_URL,
 
@@ -48,7 +83,7 @@ export const dataProvider: DataProvider = {
     filters,
   }: GetListParams): Promise<GetListResponse<TData>> => {
     const { data } = await apiClient.get(buildResourceUrl(resource), {
-      params: { pagination, sorters, filters },
+      params: toQueryParams(pagination, sorters, filters),
     });
 
     return unwrapList<TData>(data);
@@ -85,8 +120,11 @@ export const dataProvider: DataProvider = {
   deleteOne: async <TData extends BaseRecord = BaseRecord, TVariables = Record<string, unknown>>({
     resource,
     id,
+    variables,
   }: DeleteOneParams<TVariables>): Promise<DeleteOneResponse<TData>> => {
-    const { data } = await apiClient.delete<TData>(buildResourceUrl(resource, id));
+    const { data } = await apiClient.delete<TData>(buildResourceUrl(resource, id), {
+      data: variables,
+    });
 
     return { data };
   },

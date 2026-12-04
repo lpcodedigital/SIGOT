@@ -32,6 +32,12 @@
   `GET {id}/historial-postura`.
 - `/api/v1/prensa/medios/{id}/cuentas/` CRUD; revelado por endpoint de
   feature 03.
+- `/api/v1/prensa/medios/{id}/contactos/` CRUD (contactos del medio; un solo
+  `principal` por constraint parcial; canales — teléfonos/correos/redes — vía
+  app `genericos`). (**supersede** 2026-12-04: endpoint omitido en la redacción
+  original del plan; vacío detectado en la entrega de TASK-04 — la tab
+  Contactos del show no tenía API que consumir. Decisión del Humano: resolver
+  con TASK-04B antes de TASK-05.)
 - `POST /api/v1/prensa/reasignar-responsable` {usuario_origen,
   usuario_destino} (solo Admin).
 - Filtros (django-filter): folio, nombre (icontains), tipo, rubro, estatus,
