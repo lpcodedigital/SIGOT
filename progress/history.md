@@ -1065,3 +1065,22 @@
   `services.eliminar_canales_contacto`/`eliminar_canales_medio` para no dejar
   huérfanos; queda dentro del alcance del entregable. Gate humano aprobado por
   el Humano 2026-12-04 → COMPLETED.
+
+## 2026-12-04 — 04-prensa-directorio TASK-05 (Trabajador)
+
+- Entregable: comando `seed_prensa_demo --org <slug> [--responsable <email>]`,
+  idempotente por nombre, que crea 126 medios ficticios con variedad de tipos,
+  rubros, estatus, posturas, recurrencias, montos y municipios de Yucatán; si no
+  hay catálogos cargados invoca `seed_catalogos`; documentado como solo
+  DEV/staging (misión, principio 4). Test de CA-08 (variedad + idempotencia).
+- Verify: `scripts/verify.sh` verde — ruff check+format (94 archivos); pytest 93
+  passed; eslint+tsc OK; build OK (1.53 MB); 44 deps sin deriva; RLS en 15
+  tablas con org_isolation + FORCE. Avisos no bloqueantes preexistentes: chunk
+  >500 kB y warning de React Compiler por `react-hook-form`.
+- Archivos: backend/apps/prensa/management/ (commands/seed_prensa_demo.py,
+  tests/test_seed_prensa_demo.py y `__init__.py` de paquetes). Todos ⊆
+  allowed_files. Bookkeeping: progress/current-task.json, progress/history.md,
+  spec/features/04-prensa-directorio/task.md.
+- Desviaciones: ninguna. Gate `auto`; aprobación del Humano registrada
+  2026-12-04 y tarea marcada COMPLETED. Siguiente: TASK-06 (auditoría de cierre,
+  Revisor en sesión aparte), gate humano.
