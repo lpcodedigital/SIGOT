@@ -1,0 +1,73 @@
+name: CI
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Protección de rama (configurar una vez en GitHub):
+#   Settings → Branches → Add branch protection rule → `main`
+#     ☑ Require a pull request before merging (al menos 1 aprobación)
+#     ☑ Require status checks to pass before merging
+#         → seleccionar el check `verify` (job de este workflow)
+#     ☑ Require branches to be up to date before merging
+#     ☑ Do not allow bypassing the above settings
+#   Con esto, un PR no puede fusionarse a `main` sin CI verde.
+#
+# Este workflow es el ÚNICO check requerido: reproduce la MISMA ruta de
+# aprovisionamiento que en local — compose dev + init idempotente + el mismo
+# `scripts/verify.sh` — garantizando cero deriva entre local y CI.
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Entorno 100% sintético y desechable (misión, principio 4). Los valores
+      # de CI NO son secretos de producción: son credenciales de prueba locales
+      # al runner. Las contraseñas de los roles deben coincidir con sus URLs.
+      - name: Preparar entorno sintético (.env.dev)
+        run: |
+          cat > .env.dev <<'EOF'
+          DJANGO_SETTINGS_MODULE=config.settings.dev
+          SECRET_KEY=ci-only-not-a-real-secret-key-0000000000000000000000000000
+          DATABASE_URL=postgres://sigot_app:sigot_ci_app_pw@db:5432/sigot
+          DATABASE_URL_MIGRATE=postgres://sigot_migrate:sigot_ci_migrate_pw@db:5432/sigot
+          ALLOWED_HOSTS=localhost,127.0.0.1,backend
+          FERNET_KEYS=ci-only-fernet-key-0000000000000000000000000000=
+          FILES_STORAGE_ROOT=/tmp/sigot-files
+          FILE_URL_TTL_SECONDS=300
+          POSTGRES_PASSWORD=sigot_ci_admin_pw
+          SIGOT_APP_DB_PASSWORD=sigot_ci_app_pw
+          SIGOT_MIGRATE_DB_PASSWORD=sigot_ci_migrate_pw
+          EOF
+
+      # Misma ruta que en local: levantar db (mismo compose dev) y aplicar el
+      # init idempotente (roles + PostGIS). verify.sh lo reasegura por si se
+      # ejecuta de forma aislada en local (`make verify`).
+      - name: Aprovisionar DB (compose dev + init idempotente)
+        run: |
+          docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml \
+            up -d --wait db
+          docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml \
+            exec -T db psql -U sigot_admin -d sigot -v ON_ERROR_STOP=1 \
+            < infra/db/init/010-roles.sql
+
+      - name: Puerta única de calidad (verify.sh)
+        run: bash scripts/verify.sh
+
+      - name: Logs de servicios (si algo falló)
+        if: failure()
+        run: |
+          docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml \
+            logs --no-color || true

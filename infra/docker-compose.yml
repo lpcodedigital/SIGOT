@@ -1,0 +1,23 @@
+name: sigot
+
+services:
+  db:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    restart: unless-stopped
+    env_file:
+      - ${SIGOT_ENV_FILE:-../.env.dev}
+    environment:
+      POSTGRES_USER: sigot_admin
+      POSTGRES_DB: sigot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/opt/sigot/init:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sigot_admin -d sigot"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  pgdata:

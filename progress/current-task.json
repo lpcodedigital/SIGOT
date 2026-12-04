@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
-  "feature_activa": "00-bootstrap",
+  "feature_activa": "01-core-tenancy",
   "tarea_activa": null,
   "estado": "IDLE",
-  "spec": "spec/features/00-bootstrap/spec.md",
-  "plan": "spec/features/00-bootstrap/plan.md",
-  "task": "spec/features/00-bootstrap/task.md",
+  "spec": "spec/features/01-core-tenancy/spec.md",
+  "plan": "spec/features/01-core-tenancy/plan.md",
+  "task": "spec/features/01-core-tenancy/task.md",
   "allowed_files": []
 }
