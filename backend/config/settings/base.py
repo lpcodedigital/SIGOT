@@ -5,6 +5,7 @@ variables (see the environment catalogue in the 00-bootstrap plan).
 """
 
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import environ
 
@@ -28,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
     "rest_framework",
+    "apps.core",
 ]
 
 MIDDLEWARE = [
@@ -50,6 +52,18 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 DATABASES = {"default": env.db("DATABASE_URL")}
+
+# Test database: created by sigot_migrate (CREATEDB), runtime stays minimal.
+_migrate_url = env("DATABASE_URL_MIGRATE", default="")
+if _migrate_url:
+    _migrate_parts = urlsplit(_migrate_url)
+    _test_db = DATABASES["default"].setdefault("TEST", {})
+    if _migrate_parts.username:
+        _test_db["USER"] = unquote(_migrate_parts.username)
+    if _migrate_parts.password:
+        _test_db["PASSWORD"] = unquote(_migrate_parts.password)
+
+AUTH_USER_MODEL = "core.User"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

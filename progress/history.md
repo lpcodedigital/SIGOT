@@ -281,3 +281,51 @@
 - Estado: **feature 00-bootstrap CERRADA** (auditoría verde + aprobación del
   Humano). Siguiente: 01-core-tenancy (el Orquestador puede generar su `plan.md`
   conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-03 — ISSUE (01-core-tenancy TASK-01)
+
+- Hallazgo: `pyproject.toml` fija `testpaths = ["backend/tests"]`, por lo que
+  `scripts/verify.sh` (paso 2, `python -m pytest` sin argumentos) NO recoge los
+  tests de `backend/apps/core/tests/`; solo ejecuta el smoke test. Los 6 tests
+  de TASK-01 pasan al invocarlos explícitamente, pero quedan fuera de la puerta
+  única.
+- Impacto: riesgo futuro / deuda de arnés — los tests de modelo y la cobertura
+  RLS (`pg_policies`) de la feature no son validados por verify mientras vivan
+  bajo la app.
+- Propuesta: que el Orquestador ajuste la recolección (p. ej. cambiar
+  `testpaths` o que el paso pytest de `verify.sh` invoque `backend/tests` y
+  `backend/apps/core/tests`). Por instrucción del Humano NO se tocó TASK-05 ni
+  configuración; lo asume el Orquestador.
+- Estado: pendiente de decisión del Humano/Orquestador.
+
+## 2026-12-03 — 01-core-tenancy TASK-01 (Trabajador)
+
+- Entregable: app `core` (`apps.core`) con `Organization` (UUID, config JSONB
+  validada en `clean()` con claves `regla_cuadre`/`estado_parcial`, slug único,
+  timestamps) y `User` custom mínimo (`AbstractBaseUser` + `PermissionsMixin`,
+  email `USERNAME_FIELD`, FK `organization` PROTECT, roles admin/editor/visor);
+  `AUTH_USER_MODEL = "core.User"`; settings de TEST DB creada por
+  `sigot_migrate`; migración `0001_initial` con `ENABLE`+`FORCE ROW LEVEL
+  SECURITY` y política `org_isolation` en `core_organization` (por `id`) y
+  `core_user` (por `organization_id`); tests de modelo y de `pg_policies`.
+- Verify: `scripts/verify.sh` verde (ruff, pytest 1 passed, eslint+tsc, build
+  878.87 kB, deriva 44 deps). `makemigrations --check` sin cambios. Tests de la
+  app ejecutados aparte: 6 passed. (Hallazgo registrado como ISSUE: verify no
+  recoge `backend/apps/core/tests/` por `testpaths`.)
+- Archivos: `backend/apps/core/` (`__init__.py`, `apps.py`, `models.py`,
+  `migrations/__init__.py`, `migrations/0001_initial.py`, `tests/__init__.py`,
+  `tests/test_models.py`), `backend/config/settings/base.py`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: tests bajo `backend/apps/core/tests/` porque `backend/tests/`
+  no está en `allowed_files` de TASK-01; consecuencia registrada en el ISSUE.
+  Sin otras desviaciones. Gate humano (migraciones/DDL) →
+  `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-01)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-01 (modelos
+  `Organization`/`User` + políticas RLS). Se marca COMPLETED.
+- Estado: TASK-01 COMPLETED; siguiente TASK-02 (migración base de privilegios),
+  `gate: humano`. Puede iniciarse con `/start-task`. El ISSUE de recolección de
+  tests sigue pendiente para el Orquestador.
