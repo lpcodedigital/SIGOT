@@ -1084,3 +1084,55 @@
 - Desviaciones: ninguna. Gate `auto`; aprobación del Humano registrada
   2026-12-04 y tarea marcada COMPLETED. Siguiente: TASK-06 (auditoría de cierre,
   Revisor en sesión aparte), gate humano.
+
+## 2026-12-04 — 04-prensa-directorio TASK-06 (Revisor, solo lectura)
+
+- Entregable: auditoría de cierre de la feature. Verify completo en verde:
+  BD+init idempotente; ruff (94 archivos); 93 pytest; eslint+tsc; build
+  (1.53 MB); 44 deps sin deriva; RLS en 15 tablas con org_isolation + FORCE.
+- Diff acotado (`105255e..HEAD`, 37 archivos): todo el código de producto cae
+  en los `allowed_files` acumulados (`backend/apps/prensa/`, `backend/tests/`,
+  `backend/config/`, `frontend/src/`); sin cambios en lockfiles, `pyproject.toml`,
+  `package.json`, `scripts/` ni CI. Config tocada: +2 líneas (INSTALLED_APPS en
+  `settings/base.py` y montaje `/api/v1/prensa/` en `config/urls.py`), ambas
+  autorizadas y documentadas como corrección en `task.md`. Fuera de producto
+  solo bookkeeping (`progress/`, `spec/features/04-prensa-directorio/plan.md` y
+  `task.md`; `plan.md` con **supersede** del endpoint de contactos).
+- Checklist: CA-01 OK (folio correlativo por org); CA-02 OK (historial
+  append-only con REVOKE de UPDATE/DELETE a `sigot_app`); CA-03 OK (CLABE con
+  dígito verificador, cifrado en reposo, enmascarado y revelado auditado);
+  CA-04 OK (archivar individual/múltiple ≤20, oculta, reversible, bloqueo por
+  obligaciones vía servicio stub); CA-05 OK (eliminar solo Admin, archivado
+  previo + folio, cascada a contactos/cuentas, `audit_log`); CA-06 OK
+  (reasignación en bloque en una transacción); CA-08 OK (seed 126 con variedad
+  e idempotencia).
+- **Veredicto: CON HALLAZGOS (1).** CA-07: en `MedioList.tsx` a 375 px siguen
+  visibles columnas de ancho fijo (`folio`+`nombre`+`estatus`+`archivado`+
+  `acciones`+checkbox ≈ 690 px) que fuerzan scroll horizontal dentro del
+  `DataGrid`; `MedioShow`/`MedioForm` sí usan layouts `xs:1fr` responsivos.
+- Gate humano (cierre de feature): `READY_FOR_REVIEW`, pendiente de decisión del
+  Humano. No se modifica código (Revisor solo lectura).
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-06)
+
+- **Decisión del Humano (2026-12-04):** aprueba el cierre de la feature
+  04-prensa-directorio aun con el hallazgo CA-07 (scroll interno del DataGrid en
+  móvil), aceptándolo como no bloqueante para esta iteración. TASK-06 pasa a
+  COMPLETED.
+
+## 2026-12-04 — Cierre de feature 04-prensa-directorio (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~70–90k (estimado, no instrumentado,
+  incluye la auditoría y su re-verify); tiempo ~1 sesión intensa. Subtareas de
+  corrección: 0 en código; 1 ISSUE de planeación resuelto por el Orquestador con
+  TASK-04B (endpoint de contactos ausente; **supersede** de la secuencia
+  original); 1 hallazgo de auditoría (CA-07) aceptado por el Humano como no
+  bloqueante.
+- Mejora de proceso aplicada: auditoría de cierre en sesión aparte (Revisor solo
+  lectura) con verify completo verde, diff acotado a los `allowed_files`
+  acumulados, cero deps/config no autorizados y checklist CA-01…CA-08; el
+  hallazgo CA-07 se detectó por inspección del código de UI, que el verify
+  automático no cubre.
+- Estado: **feature 04-prensa-directorio CERRADA** (aprobación del Humano
+  2026-12-04). Siguiente: 05-prensa-pagos (desbloqueada por la ley 11; el
+  Orquestador puede ratificar su `plan.md`).
