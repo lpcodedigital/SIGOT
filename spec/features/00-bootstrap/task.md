@@ -52,7 +52,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
   el init script es reejecutable sin error (idempotencia).
 
 ## TASK-05 — verify.sh + CI
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (config)
 - allowed_files: ["scripts/verify.sh", ".github/workflows/"]
 - Entregable: verify.sh fail-fast con los 5 pasos del plan; workflow de

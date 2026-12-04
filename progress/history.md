@@ -171,3 +171,34 @@
   de TASK-04 (arranque limpio + init idempotente + PostGIS + roles + health).
 - Estado: TASK-04 COMPLETED; siguiente TASK-05 (verify.sh + CI), `gate:
   humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 00-bootstrap TASK-05 (Trabajador)
+
+- Entregable: `scripts/verify.sh` (puerta única fail-fast, 5 pasos del plan:
+  aprovisionamiento idempotente de BD + ruff + pytest contra la BD del compose
+  + eslint/tsc + build + deriva de dependencias directas vs `tech-stack.md`
+  ejecutada en contenedor) y `.github/workflows/ci.yml` (job `verify` con la
+  misma ruta compose dev + init + `verify.sh`, `.env.dev` sintético en CI, logs
+  en fallo y protección de rama documentada en comentario).
+- Verify: `scripts/verify.sh` verde — ruff OK; pytest 1 passed; eslint + tsc
+  OK; build OK (878.87 kB); deriva "Sin deriva: 44 dependencias directas".
+  YAML del workflow validado (job `verify`, 5 steps). Evidencia local
+  equivalente: aún no hay remoto/PR, por lo que no hay CI de GitHub que
+  ejecutar (se anota aquí, conforme a la tarea).
+- Archivos: `scripts/verify.sh`, `.github/workflows/ci.yml`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/00-bootstrap/task.md`.
+- Desviaciones: el init de BD se aplica por stdin
+  (`psql < infra/db/init/010-roles.sql`) en verify.sh y en CI en lugar de
+  `-f /opt/sigot/init/010-roles.sql`, porque bajo Docker Desktop el bind-mount
+  de `infra/db/init` aparece vacío dentro del contenedor. Es funcionalmente
+  idéntico (mismo script, idempotente) y más robusto en local y CI. Gate
+  humano (config) → `READY_FOR_REVIEW`.
+
+## 2026-12-03 — Aprobación del Humano (00-bootstrap TASK-05)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-05 (verify.sh + CI) con la
+  desviación del init por stdin. Se marca COMPLETED.
+- Estado: TASK-05 COMPLETED; siguiente TASK-06 (tarea de punta a punta + cierre
+  de feature), `gate: humano (cierre de feature)`. Puede iniciarse con
+  `/start-task`.

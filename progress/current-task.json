@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "00-bootstrap",
-  "tarea_activa": "TASK-05",
+  "tarea_activa": "TASK-06",
   "estado": "TODO",
   "spec": "spec/features/00-bootstrap/spec.md",
   "plan": "spec/features/00-bootstrap/plan.md",
   "task": "spec/features/00-bootstrap/task.md",
-  "allowed_files": ["scripts/verify.sh", ".github/workflows/"]
+  "allowed_files": ["backend/config/", "frontend/src/pages/"]
 }
