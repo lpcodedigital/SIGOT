@@ -651,3 +651,29 @@
 - Estado: **feature 02-core-auth CERRADA** (auditoría verde + aprobación del
   Humano 2026-12-04). Siguiente: 03-core-soporte (`plan.md` ya existe; el
   Orquestador puede ratificarlo conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-04 — 03-core-soporte TASK-01 (Trabajador)
+
+- Entregable: `EncryptedTextField` (MultiFernet, prefijo `enc:v1:`,
+  descifra al leer) + `mask_value` (`**************1234`); endpoint
+  `POST /api/v1/reveal` que resuelve la entidad por `app_label.Modelo`, solo
+  revela campos `EncryptedTextField` de modelos tenant-scoped, filtra por la
+  org del usuario además de RLS, exige rol admin/editor y registra cada
+  revelado en `audit_log`; `FERNET_KEYS` leída desde entorno.
+- Verify: `scripts/verify.sh` completo en verde — ruff (45 archivos),
+  54 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en
+  4 tablas con org_isolation + FORCE.
+- Archivos: .env.example, backend/apps/core/fields.py,
+  backend/apps/core/reveal.py, backend/apps/core/reveal_views.py,
+  backend/apps/core/permissions.py, backend/config/settings/base.py,
+  backend/config/urls.py, backend/tests/test_encryption.py. Todos ⊆
+  allowed_files.
+- Desviaciones (ratificadas por el Humano 2026-12-04): `EncryptedTextField`
+  se implementó sobre `TextField` y no sobre `CharField` como decía
+  `plan.md`, porque el token Fernet crece y `CharField` puede truncar; el
+  revelado usa resolución dinámica por `app_label.Modelo` para que las
+  features siguientes lo consuman sin modificar `core`.
+- **Aprobación del Humano (2026-12-04):** aprueba TASK-01; pasa a COMPLETED.
+  Gate humano respetado: no se inicia TASK-02. Siguiente: TASK-02
+  (StoredFile + storage local + URL firmada, gate humano), pendiente de
+  `/start-task`.
