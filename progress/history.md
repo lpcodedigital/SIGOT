@@ -983,3 +983,59 @@
 - Estado: TASK-03 COMPLETED; siguiente TASK-04 (frontend Refine del
   directorio), `gate: auto`. `current-task.json` queda en IDLE (arranque en
   frío); puede iniciarse con `/start-task`.
+
+## 2026-12-04 — ISSUE (04-prensa-directorio TASK-04)
+
+- **Hallazgo (reportado por el Trabajador en su entrega, 2026-12-04):** el
+  `plan.md` §Frontend exige "show con tabs (datos, contactos, cuentas,
+  historial de postura)", pero la sección §API nunca definió endpoint de
+  contactos y ninguna tarea TASK-01…06 lo tenía en su entregable. La tab
+  Contactos de `MedioShow` quedó con un aviso ("el backend aún no expone los
+  contactos") porque el Trabajador no podía tocar backend
+  (`allowed_files: ["frontend/src/"]`) — actuación correcta: reportó el vacío
+  en lugar de improvisar fuera de sus allowed_files.
+- **Causa raíz:** vacío de planeación del Orquestador entre TASK-02 (API, sin
+  contactos en su entregable) y TASK-04 (frontend, con tab de contactos).
+  Cuarta ocurrencia del patrón "entregable que no cabe en lo planeado".
+- **Decisión del Humano (2026-12-04):** resolver con una nueva **TASK-04B —
+  API y UI de contactos del medio** (gate humano), insertada antes de TASK-05.
+  El Orquestador actualizó `task.md` (inserción con **supersede**), `plan.md`
+  §API (endpoint `medios/{id}/contactos/` con **supersede** fechado) y
+  reapuntó `current-task.json` a TASK-04B.
+- **Nota operativa:** el puntero quedó en TASK-05 tras el `/close-task` de
+  TASK-04 porque el avance automático de `gate: auto` copió la primera tarea
+  en `TODO` del `task.md` en ese momento (TASK-04B aún no existía). Comportamiento
+  correcto del arnés; se corrigió reapuntando el puntero al insertar la tarea.
+- **Mejora de proceso (ley 12, candidata firme):** al redactar/ratificar un
+  `plan.md`, aplicar checklist cruzado frontend↔backend: cada elemento de UI
+  del §Frontend (tabs, listados, diálogos) debe tener su endpoint
+  correspondiente explícito en §API, y cada tarea debe poder entregar lo que
+  promete dentro de sus `allowed_files`.
+- Estado: TASK-04B en `TODO`, lista para `/start-task` en sesión limpia de
+  Trabajador. Gate humano (lógica de negocio / API).
+
+## 2026-12-04 — 04-prensa-directorio TASK-04 (Trabajador)
+
+- Entregable: recurso Refine `prensa/medios` — lista con DataGrid y filtros
+  (folio, nombre, tipo, rubro, estatus, postura, municipio, activos/archivados),
+  create/edit con react-hook-form, show con tabs (datos, contactos, cuentas,
+  historial de postura), archivar/desarchivar individual y en bloque (≤20),
+  eliminación definitiva con confirmación por folio (solo Admin) y componente
+  de revelado de CLABE/tarjeta (auto-oculta 10 s + copiar); responsivo móvil.
+- Verify: `scripts/verify.sh` verde — ruff (88 archivos); pytest 88 passed;
+  eslint+tsc OK; build OK (1.53 MB); 44 deps sin deriva; RLS en 15 tablas con
+  org_isolation + FORCE. No bloqueante: warning de chunk >500 kB y aviso de
+  React Compiler por `react-hook-form`.
+- Archivos: frontend/src/App.tsx, frontend/src/authProvider.ts,
+  frontend/src/dataProvider.ts, frontend/src/dataProvider.test.ts,
+  frontend/src/lib/prensa.ts, frontend/src/components/MedioForm.tsx,
+  frontend/src/components/RevealField.tsx,
+  frontend/src/pages/medios/{MedioList,MedioCreate,MedioEdit,MedioShow}.tsx.
+  Todos ⊆ allowed_files (`frontend/src/`). Bookkeeping:
+  progress/current-task.json, progress/history.md,
+  spec/features/04-prensa-directorio/task.md.
+- Desviaciones: ninguna de producto. Nota: la pestaña Contactos muestra un
+  aviso porque el backend aún no expone endpoint de contactos del medio; se
+  habilitará cuando el API los publique. `dataProvider` se adaptó a DRF
+  (page/page_size, filtros planos y trailing slash) para que la lista funcione
+  contra los viewsets. Gate `auto` → COMPLETED; siguiente TASK-05 (seed).

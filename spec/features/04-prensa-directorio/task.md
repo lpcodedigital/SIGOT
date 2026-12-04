@@ -39,13 +39,27 @@
 - Verify: pytest.
 
 ## TASK-04 — Frontend Refine del directorio
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (gate auto 2026-12-04)
 - Gate: auto
 - allowed_files: ["frontend/src/"]
 - Entregable: recurso `medios` (lista con filtros, create/edit, show con
   tabs), diálogos de archivar/eliminar con confirmación por folio, componente
   de revelado de CLABE (auto-oculta, copiar); responsivo móvil (CA-07).
 - Verify: eslint, tsc, build.
+
+## TASK-04B — API y UI de contactos del medio
+- [ ] Estado: TODO
+- Gate: humano (lógica de negocio / API)
+- allowed_files: ["backend/apps/prensa/", "backend/tests/", "backend/config/", "frontend/src/"]
+  (**Corrección 2026-12-04:** tarea añadida por vacío de planeación — el plan
+  exigía tab Contactos en el show pero ninguna tarea definió su endpoint;
+  **supersede** la secuencia original TASK-04 → TASK-05. Ver ISSUE en
+  history.md.)
+- Entregable: endpoints anidados `medios/{id}/contactos/` (CRUD; un solo
+  `principal` por medio vía constraint parcial `prensa_contacto_principal_uniq`;
+  teléfonos/correos/redes del contacto vía app `genericos`), tests de API, y
+  tab Contactos de `MedioShow` consumiendo el endpoint (reemplaza el aviso).
+- Verify: pytest + eslint + tsc + build.
 
 ## TASK-05 — Seed sintético de ~126 medios
 - [ ] Estado: TODO

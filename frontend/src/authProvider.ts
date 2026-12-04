@@ -86,7 +86,7 @@ export const authProvider: AuthProvider = {
         password,
       });
       setAccessToken(data.access);
-      return { success: true, redirectTo: "/health" };
+      return { success: true, redirectTo: "/prensa/medios" };
     } catch (error) {
       return { success: false, error: new Error(describeError(error)) };
     }
