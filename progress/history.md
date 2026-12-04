@@ -615,3 +615,39 @@
 - Desviaciones: ninguna.
 - **Aprobación del Humano (2026-12-04):** gate auto aprobado; TASK-04 pasa a
   COMPLETED. Siguiente: TASK-05 (auditoría de cierre, gate humano).
+
+## 2026-12-04 — 02-core-auth TASK-05 (Revisor, solo lectura)
+
+- Entregable: auditoría de cierre de la feature. Verify completo en verde:
+  BD+init idempotente, ruff (41 archivos), 49 pytest, eslint+tsc, build
+  (944.73 kB), 44 deps sin deriva, RLS en 4 tablas con org_isolation + FORCE.
+- Diff acotado (`5369e74..HEAD`): 24 archivos de producto, todos ⊆ allowed_files
+  acumulados (`backend/apps/core/`, `backend/config/`, `backend/tests/`,
+  `frontend/src/`); sin cambios en infra, `.env`, lockfiles ni manifiestos de
+  deps. Bookkeeping en `spec/` y `progress/` es del Orquestador.
+- Checklist: CA-01 OK (login access+cookie HttpOnly/Secure/Lax, rotación con
+  blacklist, reuso→401); CA-02 OK (logout revoca server-side, replay→401);
+  CA-03 OK (IsViewer = SAFE_METHODS, visor→403 en POST/PUT/PATCH/DELETE);
+  CA-04 OK (token SHA-256, TTL 72 h, un solo uso, usado/expirado→400);
+  CA-05 OK (éxito y fallo en `audit_log`; email desconocido no audita por RLS,
+  matiz **supersede** aprobado 2026-12-04).
+- **Veredicto: VERDE.** Observaciones no bloqueantes: warning de chunk >500 kB
+  en build; `except A, B:` sin paréntesis (PEP 758, válido en Python 3.14
+  pineado).
+- **Aprobación del Humano (2026-12-04):** aprueba el veredicto; TASK-05 pasa a
+  COMPLETED.
+
+## 2026-12-04 — Cierre de feature 02-core-auth (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~40–50k (estimado, no instrumentado);
+  tiempo ~1 sesión intensa. Subtareas de corrección: 0 en código; 2 desviaciones
+  de planeación resueltas por decisión del Humano (TASK-01: política
+  `user_auth_lookup` + claim `org_id`; TASK-02: políticas de lookup de
+  invitación; ambas con **supersede** en `plan.md`) y 1 matiz de CA-05
+  (auditoría de email desconocido).
+- Mejora de proceso aplicada: auditoría de cierre en sesión aparte (Revisor solo
+  lectura) confirmando diff acotado a allowed_files acumulados, cero
+  deps/config no autorizados y checklist CA-01…CA-05; sin cambios de producto.
+- Estado: **feature 02-core-auth CERRADA** (auditoría verde + aprobación del
+  Humano 2026-12-04). Siguiente: 03-core-soporte (`plan.md` ya existe; el
+  Orquestador puede ratificarlo conforme a la ley 11, ya desbloqueada).
