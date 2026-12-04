@@ -599,3 +599,19 @@
 - Estado: TASK-03 queda con visto bueno del Humano; el checkbox de COMPLETED
   y el avance de `current-task.json` los ejecuta el Trabajador vía
   `/close-task` (no el Orquestador). Siguiente: TASK-04 (gate auto).
+
+## 2026-12-04 — 02-core-auth TASK-04 (Trabajador)
+- Entregable: página de login (MUI) y de registro por invitación
+  (`/register?token=`), `authProvider` de Refine (login/logout/check/
+  getIdentity/register) con access token en `localStorage` y header Bearer,
+  cookie de refresh manejada con `withCredentials`, y guard de rutas con
+  `Authenticated` protegiendo `/health`. El proxy de Vite a `/api` ya existía.
+- Verify: `scripts/verify.sh` completo en verde — ruff, 49 pytest, eslint+tsc,
+  build, 44 deps sin deriva, RLS 4 tablas con org_isolation + FORCE.
+- Archivos: frontend/src/App.tsx, frontend/src/lib/api.ts,
+  frontend/src/lib/tokenStore.ts, frontend/src/authProvider.ts,
+  frontend/src/pages/Login.tsx, frontend/src/pages/Register.tsx.
+  Todos ⊆ allowed_files.
+- Desviaciones: ninguna.
+- **Aprobación del Humano (2026-12-04):** gate auto aprobado; TASK-04 pasa a
+  COMPLETED. Siguiente: TASK-05 (auditoría de cierre, gate humano).

@@ -25,7 +25,7 @@
 - Verify: pytest.
 
 ## TASK-04 — Frontend: login + authProvider + registro
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (gate auto aprobado por el Humano 2026-12-04)
 - Gate: auto
 - allowed_files: ["frontend/src/"]
 - Entregable: página login (MUI), authProvider de Refine, guard de rutas,

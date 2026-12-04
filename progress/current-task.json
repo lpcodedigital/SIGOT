@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "02-core-auth",
-  "tarea_activa": "TASK-04",
+  "tarea_activa": "TASK-05",
   "estado": "TODO",
   "spec": "spec/features/02-core-auth/spec.md",
   "plan": "spec/features/02-core-auth/plan.md",
   "task": "spec/features/02-core-auth/task.md",
-  "allowed_files": ["frontend/src/"]
+  "allowed_files": []
 }
