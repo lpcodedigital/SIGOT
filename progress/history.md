@@ -651,3 +651,183 @@
 - Estado: **feature 02-core-auth CERRADA** (auditoría verde + aprobación del
   Humano 2026-12-04). Siguiente: 03-core-soporte (`plan.md` ya existe; el
   Orquestador puede ratificarlo conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-04 — 03-core-soporte TASK-01 (Trabajador)
+
+- Entregable: `EncryptedTextField` (MultiFernet, prefijo `enc:v1:`,
+  descifra al leer) + `mask_value` (`**************1234`); endpoint
+  `POST /api/v1/reveal` que resuelve la entidad por `app_label.Modelo`, solo
+  revela campos `EncryptedTextField` de modelos tenant-scoped, filtra por la
+  org del usuario además de RLS, exige rol admin/editor y registra cada
+  revelado en `audit_log`; `FERNET_KEYS` leída desde entorno.
+- Verify: `scripts/verify.sh` completo en verde — ruff (45 archivos),
+  54 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en
+  4 tablas con org_isolation + FORCE.
+- Archivos: .env.example, backend/apps/core/fields.py,
+  backend/apps/core/reveal.py, backend/apps/core/reveal_views.py,
+  backend/apps/core/permissions.py, backend/config/settings/base.py,
+  backend/config/urls.py, backend/tests/test_encryption.py. Todos ⊆
+  allowed_files.
+- Desviaciones (ratificadas por el Humano 2026-12-04): `EncryptedTextField`
+  se implementó sobre `TextField` y no sobre `CharField` como decía
+  `plan.md`, porque el token Fernet crece y `CharField` puede truncar; el
+  revelado usa resolución dinámica por `app_label.Modelo` para que las
+  features siguientes lo consuman sin modificar `core`.
+- **Aprobación del Humano (2026-12-04):** aprueba TASK-01; pasa a COMPLETED.
+  Gate humano respetado: no se inicia TASK-02. Siguiente: TASK-02
+  (StoredFile + storage local + URL firmada, gate humano), pendiente de
+  `/start-task`.
+
+## 2026-12-04 — 03-core-soporte TASK-02 (Trabajador)
+
+- Entregable: modelo `StoredFile` con RLS `org_isolation` (ENABLE + FORCE);
+  interfaz `FileStorage` + `LocalFileStorage` (raíz desde `FILES_STORAGE_ROOT`,
+  fuera de STATIC/MEDIA); subida `POST /api/v1/files` con validación
+  PDF/JPG/PNG ≤ 5 MB y recompresión Pillow (≤ 1920 px, calidad 80); descarga
+  `GET /api/v1/files/{id}/download?exp=&sig=` con HMAC-SHA256 de
+  `file_id:org_id:exp`, TTL ≤ 5 min y doble control de org (firma + lookup
+  tenant acotado por RLS).
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (53 archivos);
+  pytest 62 passed (8 nuevos de CA-02); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; RLS en 5 tablas con org_isolation + FORCE. `makemigrations
+  --check` → sin cambios.
+- Archivos: backend/apps/core/models.py, backend/apps/core/files/
+  (__init__, base, local, signing, uploads, views),
+  backend/apps/core/migrations/0006_storedfile.py,
+  backend/config/settings/base.py, backend/config/urls.py,
+  backend/tests/test_files.py. Todos ⊆ allowed_files. Bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/03-core-soporte/task.md`.
+- Desviaciones: ninguna. Gate humano (seguridad) → `READY_FOR_REVIEW`; no se
+  marca COMPLETED. Pendiente de aprobación explícita del Humano.
+
+## 2026-12-04 — Aprobación del Humano (03-core-soporte TASK-02)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-02 (StoredFile + storage
+  local + URL firmada). Se marca COMPLETED.
+- Estado: TASK-02 COMPLETED; siguiente TASK-03 (catálogos compartidos +
+  semillas), `gate: auto`. `current-task.json` queda en IDLE (arranque en frío);
+  puede iniciarse con `/start-task`.
+
+## 2026-12-04 — Corrección del Orquestador (03-core-soporte TASK-03)
+
+- **Hallazgo del Trabajador (2026-12-04):** `allowed_files` de TASK-03
+  (`["backend/apps/catalogos/", "backend/tests/"]`) omitía `backend/config/`;
+  sin tocar `settings/base.py` (INSTALLED_APPS) ni `urls.py` (rutas) la app
+  `catalogos` no puede cargarse ni servir endpoints. Mismo tipo de bloqueo
+  ya resuelto en TASK-01 y TASK-02, que sí incluyen `backend/config/`.
+- **Corrección del Orquestador (2026-12-04):** se amplía `allowed_files` de
+  TASK-03 a `["backend/apps/catalogos/", "backend/config/", "backend/tests/"]`
+  en `spec/features/03-core-soporte/task.md` (marcado como **supersede**) y en
+  `progress/current-task.json`. Gate se mantiene `auto` (registro de app +
+  rutas de solo lectura, consistente con el patrón de la feature). La tarea
+  sigue `IN_PROGRESS`; el Trabajador puede reanudar con `/start-task`.
+
+## 2026-12-04 — 03-core-soporte TASK-03 (Trabajador)
+
+- Entregable: app `catalogos` con modelos `Banco` (clave SPEI, nombre, activo),
+  `GeoEstado`, `GeoMunicipio` y `GeoLocalidad` (CVEGEO INE, PK natural, sin
+  `organization_id` ni RLS); migración `0001_initial` que, tras la de
+  privilegios base, deja a `sigot_app` solo `SELECT` (REVOKE de escritura);
+  comando idempotente `seed_catalogos` (20 bancos SPEI, Yucatán con sus 106
+  municipios y la cabecera municipal como localidad `0001`); viewsets de solo
+  lectura (`/api/v1/catalogos/{bancos,estados,municipios,localidades}/`, con
+  filtros `?estado=` y `?municipio=`) registrados en `INSTALLED_APPS` y
+  `config/urls.py`; tests de CA-03.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (65 archivos);
+  pytest 68 passed (6 nuevos de CA-03); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; RLS en 5 tablas con org_isolation + FORCE.
+- Archivos: `backend/apps/catalogos/` (`__init__`, `apps`, `models`,
+  `serializers`, `views`, `urls`, `migrations/0001_initial`,
+  `management/commands/seed_catalogos`, `data/{bancos,geo_estados,
+  geo_municipios}.csv`), `backend/config/settings/base.py`,
+  `backend/config/urls.py`, `backend/tests/test_catalogos.py`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/03-core-soporte/task.md`. Todos ⊆ allowed_files ampliados.
+- Desviaciones: la migración declara dependencia explícita de
+  `core.0002_default_privileges` para que el `GRANT ... ON ALL TABLES` de esa
+  migración no re-otorgue escritura a `sigot_app` después del REVOKE (detectado
+  por el test de privilegios). El comando de semillas, por el diseño de solo
+  lectura de los catálogos, debe ejecutarse con el rol de migración
+  (`DATABASE_URL="$DATABASE_URL_MIGRATE"`), documentado en su ayuda. Gate
+  `auto` → COMPLETED; siguiente TASK-04 (genéricos).
+
+## 2026-12-04 — 03-core-soporte TASK-04 (Trabajador)
+
+- Entregable: app `genericos` con modelos `Telefono`, `Correo` y `RedSocial`
+  ligados a un dueño polimórfico (`content_type` + `object_id`), org-scoped con
+  RLS; constraint parcial de un solo `principal=True` por (dueño, tipo); y
+  serializers/viewsets genéricos reutilizables. Registro en `INSTALLED_APPS` y
+  router montado en `/api/v1/genericos/`.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (74 archivos);
+  pytest 72 passed (4 nuevos de CA-04); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; RLS en 8 tablas con org_isolation + FORCE (3 nuevas).
+- Archivos: `backend/apps/genericos/` (`__init__`, `apps`, `models`,
+  `serializers`, `views`, `urls`, `migrations/0001_initial`),
+  `backend/config/settings/base.py`, `backend/config/urls.py`,
+  `backend/tests/test_genericos.py`; bookkeeping `progress/current-task.json`,
+  `progress/history.md`, `spec/features/03-core-soporte/task.md`. Todos ⊆
+  allowed_files.
+- Desviaciones: ninguna. Nota de implementación: `Meta.validators = []` en los
+  serializers para desactivar el `UniqueTogetherValidator` automático de DRF,
+  que ignora la condición del constraint parcial y bloqueaba indebidamente
+  segundos contactos no principales; la regla se valida en el serializer y el
+  constraint SQL queda como última defensa. Gate `auto` → COMPLETED; siguiente
+  TASK-05 (auditoría de cierre).
+
+## 2026-12-04 — 03-core-soporte TASK-05 (Revisor, solo lectura)
+
+- Entregable: auditoría de cierre de la feature. Verify completo en verde:
+  BD+init idempotente; ruff (74 archivos); 72 pytest; eslint+tsc; build
+  (944.73 kB); 44 deps sin deriva; RLS en 8 tablas con org_isolation + FORCE.
+  `makemigrations --check --dry-run` → "No changes detected".
+- Diff acotado (`7a5c31f..HEAD`): todo el código de producto cae en los
+  `allowed_files` acumulados (`backend/apps/{core,catalogos,genericos}/`,
+  `backend/config/`, `backend/tests/`, `.env.example`); sin cambios en infra,
+  lockfiles, `pyproject.toml`, `package.json`, `scripts/` ni CI. Fuera de
+  producto solo bookkeeping (`progress/`, `spec/features/03-core-soporte/task.md`).
+- Checklist: CA-01 OK (cifrado en reposo verificable por SQL, máscara
+  `**************1234`, revelado admin/editor auditado en `audit_log`);
+  CA-02 OK (subida + descarga firmada HMAC, expirada→410, firma falsa/otra
+  org→403, archivo de otra org inaccesible, Pillow recomprime); CA-03 OK
+  (bancos y geo Yucatán legibles sin tenant, solo lectura vía API, `sigot_app`
+  con SELECT únicamente); CA-04 OK (teléfono/correo/red con dueño polimórfico,
+  un solo `principal` por constraint parcial, RLS aísla orgs); CA-05 OK (paso 6
+  de verify: 8 tablas con org_isolation + FORCE).
+- **Veredicto: VERDE.** Observación no bloqueante: warning de chunk >500 kB en
+  build (heredado, ya anotado en features previas).
+- Gate humano (cierre de feature): `READY_FOR_REVIEW`, pendiente de aprobación
+  explícita del Humano. No se marca COMPLETED ni se cierra la feature.
+
+## 2026-12-04 — Aprobación del Humano (03-core-soporte TASK-05)
+
+- **Decisión del Humano (2026-12-04):** aprueba el veredicto VERDE y el cierre
+  de la feature 03-core-soporte. TASK-05 pasa a COMPLETED.
+
+## 2026-12-04 — Cierre de feature 03-core-soporte (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~35–45k (estimado, no instrumentado);
+  tiempo ~1 sesión intensa. Subtareas de corrección: 0 en código; 1 ISSUE de
+  planeación resuelto por el Orquestador (TASK-03: `allowed_files` omitía
+  `backend/config/`, ampliado con **supersede**); desviaciones de producto
+  ratificadas por el Humano (TASK-01: `EncryptedTextField` sobre `TextField`;
+  TASK-03: dependencia explícita de `core.0002_default_privileges` en la
+  migración de catálogos).
+- Mejora de proceso aplicada: auditoría de cierre en sesión aparte (Revisor solo
+  lectura) confirmando verify completo en verde, diff acotado a los
+  `allowed_files` acumulados, cero deps/config no autorizados y checklist
+  CA-01…CA-05; sin cambios de producto. Re-verify completo al aprobar el Humano.
+- Estado: **feature 03-core-soporte CERRADA** (auditoría verde + aprobación del
+  Humano 2026-12-04). Siguiente: 04-prensa-directorio (el Orquestador puede
+  ratificar su `plan.md` conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-04 — Apertura de 04-prensa-directorio (Orquestador)
+
+- Entregable: `current-task.json` apuntado a 04-prensa-directorio TASK-01
+  (Modelos del directorio + catálogos propios), `estado: TODO`,
+  `allowed_files: ["backend/apps/prensa/", "backend/tests/"]`.
+- Verify: no aplica (sin cambios de producto; solo punteros).
+- Archivos: progress/current-task.json, progress/history.md.
+- Desviaciones: ninguna.
+- Estado: lista para `/start-task` en sesión limpia de Trabajador. Gate humano
+  (migraciones/DDL).

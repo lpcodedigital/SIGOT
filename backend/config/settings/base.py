@@ -20,6 +20,16 @@ env = environ.Env(
 # Secrets: no defaults, fail loudly if missing.
 SECRET_KEY = env("SECRET_KEY")
 
+# Fernet keys for EncryptedTextField, comma-separated. The first key encrypts;
+# every listed key can decrypt, enabling rotation without downtime. The field
+# raises ImproperlyConfigured lazily when the list is empty (plan 03 §Cifrado).
+FERNET_KEYS = env.list("FERNET_KEYS", default=[])
+
+# Private file storage (plan 03 §Archivos): root outside STATIC/MEDIA, signed
+# download URLs capped at 5 minutes by the signing module.
+FILES_STORAGE_ROOT = env("FILES_STORAGE_ROOT", default=str(BASE_DIR / "media_private"))
+FILE_URL_TTL_SECONDS = env.int("FILE_URL_TTL_SECONDS", default=300)
+
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
@@ -32,6 +42,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "apps.core",
+    "apps.catalogos",
+    "apps.genericos",
 ]
 
 MIDDLEWARE = [

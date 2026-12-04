@@ -8,6 +8,8 @@ combine it with one of these classes:
 - :class:`IsEditor` — administrators and editors (any method).
 - :class:`IsViewer` — every authenticated member may read, but only
   administrators and editors may write; viewers are read-only (CA-03).
+- :class:`CanReveal` — only administrators and editors may reveal clear-text
+  encrypted values (feature 03 CA-01).
 """
 
 from rest_framework.permissions import SAFE_METHODS, BasePermission
@@ -49,3 +51,10 @@ class IsViewer(BasePermission):
         if request.method in SAFE_METHODS:
             return True
         return role in WRITE_ROLES
+
+
+class CanReveal(BasePermission):
+    """Allow the audited reveal only to administrators and editors."""
+
+    def has_permission(self, request, view):
+        return _role(request.user) in WRITE_ROLES
