@@ -145,6 +145,46 @@ class Invitation(models.Model):
         return self.used_at is None and self.expires_at > timezone.now()
 
 
+class StoredFile(models.Model):
+    """Metadata for a file kept outside the public web root (plan 03 §Archivos).
+
+    The binary lives in the configured ``FileStorage``; this row keeps only the
+    relative path and integrity metadata. Row-level security isolates it per
+    organization, and downloads require a signed, same-organization URL.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="stored_files"
+    )
+    path = models.CharField(max_length=500)
+    nombre_original = models.CharField(max_length=255)
+    mime = models.CharField(max_length=100)
+    tamano = models.PositiveBigIntegerField()
+    sha256 = models.CharField(max_length=64)
+    subido_por = models.ForeignKey(
+        "core.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="uploaded_files",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = OrganizationManager()
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "archivo"
+        verbose_name_plural = "archivos"
+        indexes = [
+            models.Index(fields=["organization", "-created_at"], name="core_storedfile_org_idx")
+        ]
+
+    def __str__(self) -> str:
+        return self.nombre_original
+
+
 class AuditLog(models.Model):
     """Append-only audit trail with a per-organization hash chain.
 

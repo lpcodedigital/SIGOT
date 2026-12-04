@@ -11,7 +11,7 @@
 - Verify: pytest.
 
 ## TASK-02 — StoredFile + storage local + URL firmada
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (seguridad)
 - allowed_files: ["backend/apps/core/", "backend/config/", "backend/tests/"]
 - Entregable: modelo `StoredFile` con RLS, interfaz `FileStorage` +

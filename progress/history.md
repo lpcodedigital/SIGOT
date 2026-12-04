@@ -677,3 +677,34 @@
   Gate humano respetado: no se inicia TASK-02. Siguiente: TASK-02
   (StoredFile + storage local + URL firmada, gate humano), pendiente de
   `/start-task`.
+
+## 2026-12-04 — 03-core-soporte TASK-02 (Trabajador)
+
+- Entregable: modelo `StoredFile` con RLS `org_isolation` (ENABLE + FORCE);
+  interfaz `FileStorage` + `LocalFileStorage` (raíz desde `FILES_STORAGE_ROOT`,
+  fuera de STATIC/MEDIA); subida `POST /api/v1/files` con validación
+  PDF/JPG/PNG ≤ 5 MB y recompresión Pillow (≤ 1920 px, calidad 80); descarga
+  `GET /api/v1/files/{id}/download?exp=&sig=` con HMAC-SHA256 de
+  `file_id:org_id:exp`, TTL ≤ 5 min y doble control de org (firma + lookup
+  tenant acotado por RLS).
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (53 archivos);
+  pytest 62 passed (8 nuevos de CA-02); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; RLS en 5 tablas con org_isolation + FORCE. `makemigrations
+  --check` → sin cambios.
+- Archivos: backend/apps/core/models.py, backend/apps/core/files/
+  (__init__, base, local, signing, uploads, views),
+  backend/apps/core/migrations/0006_storedfile.py,
+  backend/config/settings/base.py, backend/config/urls.py,
+  backend/tests/test_files.py. Todos ⊆ allowed_files. Bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/03-core-soporte/task.md`.
+- Desviaciones: ninguna. Gate humano (seguridad) → `READY_FOR_REVIEW`; no se
+  marca COMPLETED. Pendiente de aprobación explícita del Humano.
+
+## 2026-12-04 — Aprobación del Humano (03-core-soporte TASK-02)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-02 (StoredFile + storage
+  local + URL firmada). Se marca COMPLETED.
+- Estado: TASK-02 COMPLETED; siguiente TASK-03 (catálogos compartidos +
+  semillas), `gate: auto`. `current-task.json` queda en IDLE (arranque en frío);
+  puede iniciarse con `/start-task`.
