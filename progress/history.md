@@ -774,3 +774,60 @@
   segundos contactos no principales; la regla se valida en el serializer y el
   constraint SQL queda como última defensa. Gate `auto` → COMPLETED; siguiente
   TASK-05 (auditoría de cierre).
+
+## 2026-12-04 — 03-core-soporte TASK-05 (Revisor, solo lectura)
+
+- Entregable: auditoría de cierre de la feature. Verify completo en verde:
+  BD+init idempotente; ruff (74 archivos); 72 pytest; eslint+tsc; build
+  (944.73 kB); 44 deps sin deriva; RLS en 8 tablas con org_isolation + FORCE.
+  `makemigrations --check --dry-run` → "No changes detected".
+- Diff acotado (`7a5c31f..HEAD`): todo el código de producto cae en los
+  `allowed_files` acumulados (`backend/apps/{core,catalogos,genericos}/`,
+  `backend/config/`, `backend/tests/`, `.env.example`); sin cambios en infra,
+  lockfiles, `pyproject.toml`, `package.json`, `scripts/` ni CI. Fuera de
+  producto solo bookkeeping (`progress/`, `spec/features/03-core-soporte/task.md`).
+- Checklist: CA-01 OK (cifrado en reposo verificable por SQL, máscara
+  `**************1234`, revelado admin/editor auditado en `audit_log`);
+  CA-02 OK (subida + descarga firmada HMAC, expirada→410, firma falsa/otra
+  org→403, archivo de otra org inaccesible, Pillow recomprime); CA-03 OK
+  (bancos y geo Yucatán legibles sin tenant, solo lectura vía API, `sigot_app`
+  con SELECT únicamente); CA-04 OK (teléfono/correo/red con dueño polimórfico,
+  un solo `principal` por constraint parcial, RLS aísla orgs); CA-05 OK (paso 6
+  de verify: 8 tablas con org_isolation + FORCE).
+- **Veredicto: VERDE.** Observación no bloqueante: warning de chunk >500 kB en
+  build (heredado, ya anotado en features previas).
+- Gate humano (cierre de feature): `READY_FOR_REVIEW`, pendiente de aprobación
+  explícita del Humano. No se marca COMPLETED ni se cierra la feature.
+
+## 2026-12-04 — Aprobación del Humano (03-core-soporte TASK-05)
+
+- **Decisión del Humano (2026-12-04):** aprueba el veredicto VERDE y el cierre
+  de la feature 03-core-soporte. TASK-05 pasa a COMPLETED.
+
+## 2026-12-04 — Cierre de feature 03-core-soporte (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~35–45k (estimado, no instrumentado);
+  tiempo ~1 sesión intensa. Subtareas de corrección: 0 en código; 1 ISSUE de
+  planeación resuelto por el Orquestador (TASK-03: `allowed_files` omitía
+  `backend/config/`, ampliado con **supersede**); desviaciones de producto
+  ratificadas por el Humano (TASK-01: `EncryptedTextField` sobre `TextField`;
+  TASK-03: dependencia explícita de `core.0002_default_privileges` en la
+  migración de catálogos).
+- Mejora de proceso aplicada: auditoría de cierre en sesión aparte (Revisor solo
+  lectura) confirmando verify completo en verde, diff acotado a los
+  `allowed_files` acumulados, cero deps/config no autorizados y checklist
+  CA-01…CA-05; sin cambios de producto. Re-verify completo al aprobar el Humano.
+- Estado: **feature 03-core-soporte CERRADA** (auditoría verde + aprobación del
+  Humano 2026-12-04). Siguiente: 04-prensa-directorio (el Orquestador puede
+  ratificar su `plan.md` conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-04 — Apertura de 04-prensa-directorio (Orquestador)
+
+- Entregable: `current-task.json` apuntado a 04-prensa-directorio TASK-01
+  (Modelos del directorio + catálogos propios), `estado: TODO`,
+  `allowed_files: ["backend/apps/prensa/", "backend/tests/"]`.
+- Verify: no aplica (sin cambios de producto; solo punteros).
+- Archivos: progress/current-task.json, progress/history.md.
+- Desviaciones: ninguna.
+- Estado: lista para `/start-task` en sesión limpia de Trabajador. Gate humano
+  (migraciones/DDL).

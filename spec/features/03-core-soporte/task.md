@@ -46,7 +46,7 @@
 - Verify: pytest (incluye paso 6 RLS).
 
 ## TASK-05 — Auditoría de cierre (Revisor, solo lectura)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (cierre de feature)
 - allowed_files: []
 - Entregable: verify completo; diff acotado; cero deps/config no autorizados;
