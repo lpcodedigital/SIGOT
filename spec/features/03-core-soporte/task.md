@@ -21,9 +21,12 @@
 - Verify: pytest.
 
 ## TASK-03 — Catálogos compartidos + semillas
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (2026-12-04)
 - Gate: auto
-- allowed_files: ["backend/apps/catalogos/", "backend/tests/"]
+- allowed_files: ["backend/apps/catalogos/", "backend/config/", "backend/tests/"]
+  (**supersede** 2026-12-04: la lista original omitía `backend/config/`;
+  corrección del Orquestador — sin él no se puede registrar la app en
+  `INSTALLED_APPS` ni montar rutas, mismo patrón que TASK-01/02).
 - Entregable: modelos `Banco`, `GeoEstado`, `GeoMunicipio`, `GeoLocalidad`
   (GRANT SELECT a sigot_app, sin RLS); comando `seed_catalogos` con Yucatán
   completo + bancos SPEI; endpoints de solo lectura; tests de CA-03.

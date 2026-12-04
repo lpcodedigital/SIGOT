@@ -708,3 +708,46 @@
 - Estado: TASK-02 COMPLETED; siguiente TASK-03 (catálogos compartidos +
   semillas), `gate: auto`. `current-task.json` queda en IDLE (arranque en frío);
   puede iniciarse con `/start-task`.
+
+## 2026-12-04 — Corrección del Orquestador (03-core-soporte TASK-03)
+
+- **Hallazgo del Trabajador (2026-12-04):** `allowed_files` de TASK-03
+  (`["backend/apps/catalogos/", "backend/tests/"]`) omitía `backend/config/`;
+  sin tocar `settings/base.py` (INSTALLED_APPS) ni `urls.py` (rutas) la app
+  `catalogos` no puede cargarse ni servir endpoints. Mismo tipo de bloqueo
+  ya resuelto en TASK-01 y TASK-02, que sí incluyen `backend/config/`.
+- **Corrección del Orquestador (2026-12-04):** se amplía `allowed_files` de
+  TASK-03 a `["backend/apps/catalogos/", "backend/config/", "backend/tests/"]`
+  en `spec/features/03-core-soporte/task.md` (marcado como **supersede**) y en
+  `progress/current-task.json`. Gate se mantiene `auto` (registro de app +
+  rutas de solo lectura, consistente con el patrón de la feature). La tarea
+  sigue `IN_PROGRESS`; el Trabajador puede reanudar con `/start-task`.
+
+## 2026-12-04 — 03-core-soporte TASK-03 (Trabajador)
+
+- Entregable: app `catalogos` con modelos `Banco` (clave SPEI, nombre, activo),
+  `GeoEstado`, `GeoMunicipio` y `GeoLocalidad` (CVEGEO INE, PK natural, sin
+  `organization_id` ni RLS); migración `0001_initial` que, tras la de
+  privilegios base, deja a `sigot_app` solo `SELECT` (REVOKE de escritura);
+  comando idempotente `seed_catalogos` (20 bancos SPEI, Yucatán con sus 106
+  municipios y la cabecera municipal como localidad `0001`); viewsets de solo
+  lectura (`/api/v1/catalogos/{bancos,estados,municipios,localidades}/`, con
+  filtros `?estado=` y `?municipio=`) registrados en `INSTALLED_APPS` y
+  `config/urls.py`; tests de CA-03.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (65 archivos);
+  pytest 68 passed (6 nuevos de CA-03); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; RLS en 5 tablas con org_isolation + FORCE.
+- Archivos: `backend/apps/catalogos/` (`__init__`, `apps`, `models`,
+  `serializers`, `views`, `urls`, `migrations/0001_initial`,
+  `management/commands/seed_catalogos`, `data/{bancos,geo_estados,
+  geo_municipios}.csv`), `backend/config/settings/base.py`,
+  `backend/config/urls.py`, `backend/tests/test_catalogos.py`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/03-core-soporte/task.md`. Todos ⊆ allowed_files ampliados.
+- Desviaciones: la migración declara dependencia explícita de
+  `core.0002_default_privileges` para que el `GRANT ... ON ALL TABLES` de esa
+  migración no re-otorgue escritura a `sigot_app` después del REVOKE (detectado
+  por el test de privilegios). El comando de semillas, por el diseño de solo
+  lectura de los catálogos, debe ejecutarse con el rol de migración
+  (`DATABASE_URL="$DATABASE_URL_MIGRATE"`), documentado en su ayuda. Gate
+  `auto` → COMPLETED; siguiente TASK-04 (genéricos).
