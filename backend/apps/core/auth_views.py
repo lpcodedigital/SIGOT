@@ -7,7 +7,8 @@ blacklists the previous token in the database (plain simplejwt table, no Redis).
 """
 
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
+from django.utils import timezone
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,8 +17,9 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.core.invitations import hash_token
 from apps.core.managers import clear_current_org, set_current_org, set_org_context
-from apps.core.models import User
+from apps.core.models import Invitation, User
 from apps.core.views import TenantAPIView
 
 REFRESH_COOKIE_NAME = "refresh"
@@ -41,6 +43,20 @@ def _lookup_user_for_login(email: str):
         return User.objects.filter(email__iexact=email).first()
     finally:
         _set_config("app.auth_login_email", "")
+
+
+def _lookup_invitation(token_hash: str):
+    """Resolve an invitation by token hash through the narrow RLS policy.
+
+    Mirrors the login lookup: the policy only exposes the row whose
+    ``token_hash`` matches ``app.invitation_token_hash``; without that setting
+    it yields zero rows, so the table stays fail-closed.
+    """
+    _set_config("app.invitation_token_hash", token_hash)
+    try:
+        return Invitation.objects.filter(token_hash=token_hash).first()
+    finally:
+        _set_config("app.invitation_token_hash", "")
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -157,3 +173,53 @@ class MeView(TenantAPIView):
 
     def get(self, request):
         return Response(_user_payload(request.user))
+
+
+class RegisterView(APIView):
+    """Consume a single-use invitation token and create the invited user."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        token = request.data.get("token")
+        password = request.data.get("password")
+        if not token or not password:
+            return Response({"detail": "Token y contraseña son obligatorios."}, status=400)
+
+        clear_current_org()
+        invitation = _lookup_invitation(hash_token(token))
+        if invitation is None:
+            return Response({"detail": "Invitación inválida."}, status=400)
+
+        set_org_context(invitation.organization_id)
+        set_current_org(invitation.organization_id)
+        try:
+            with transaction.atomic():
+                locked = (
+                    Invitation.objects.select_for_update()
+                    .select_related("organization")
+                    .get(pk=invitation.pk)
+                )
+                if not locked.is_usable:
+                    return Response({"detail": "Invitación usada o expirada."}, status=400)
+                if User.objects.filter(email__iexact=locked.email).exists():
+                    return Response({"detail": "El usuario ya está registrado."}, status=400)
+
+                try:
+                    with transaction.atomic():
+                        user = User.objects.create_user(
+                            email=locked.email,
+                            password=password,
+                            organization=locked.organization,
+                            role=locked.role,
+                        )
+                except IntegrityError:
+                    return Response({"detail": "El usuario ya está registrado."}, status=400)
+
+                locked.used_at = timezone.now()
+                locked.save(update_fields=["used_at"])
+        finally:
+            clear_current_org()
+
+        return Response(_user_payload(user), status=201)

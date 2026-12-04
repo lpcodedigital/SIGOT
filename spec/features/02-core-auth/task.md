@@ -9,7 +9,7 @@
 - Verify: pytest (incluye tests de rotación y revocación).
 
 ## TASK-02 — Invitación por comando + registro
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (auth)
 - allowed_files: ["backend/apps/core/", "backend/tests/"]
 - Entregable: modelo `Invitation` (token hasheado, un solo uso, 72 h),
