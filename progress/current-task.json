@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "04-prensa-directorio",
-  "tarea_activa": "TASK-04B",
-  "estado": "TODO",
+  "tarea_activa": null,
+  "estado": "IDLE",
   "spec": "spec/features/04-prensa-directorio/spec.md",
   "plan": "spec/features/04-prensa-directorio/plan.md",
   "task": "spec/features/04-prensa-directorio/task.md",
-  "allowed_files": ["backend/apps/prensa/", "backend/tests/", "backend/config/", "frontend/src/"]
+  "allowed_files": []
 }

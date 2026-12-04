@@ -1039,3 +1039,29 @@
   habilitará cuando el API los publique. `dataProvider` se adaptó a DRF
   (page/page_size, filtros planos y trailing slash) para que la lista funcione
   contra los viewsets. Gate `auto` → COMPLETED; siguiente TASK-05 (seed).
+
+## 2026-12-04 — 04-prensa-directorio TASK-04B (Trabajador)
+
+- Entregable: endpoints anidados `medios/{id}/contactos/` (CRUD; un solo
+  `principal` por medio vía constraint parcial `prensa_contacto_principal_uniq`)
+  con los canales teléfonos/correos/redes del contacto gestionados vía app
+  `genericos` (expuestos anidados de solo lectura). Limpieza de canales al
+  eliminar contacto y al eliminación definitiva del medio (sin FK polimórfica).
+  Tests de API y tab Contactos de `MedioShow` consumiendo el endpoint (reemplaza
+  el aviso), responsivo móvil.
+- Verify: `scripts/verify.sh` verde — ruff check+format OK; pytest 92 passed;
+  eslint+tsc OK; build OK (1.53 MB); 44 deps sin deriva; RLS en 15 tablas con
+  org_isolation + FORCE. Avisos no bloqueantes preexistentes: chunk >500 kB y
+  warning de React Compiler por `react-hook-form`.
+- Archivos: backend/apps/prensa/serializers.py,
+  backend/apps/prensa/services.py, backend/apps/prensa/views.py,
+  backend/tests/test_prensa_contactos.py, frontend/src/lib/prensa.ts,
+  frontend/src/pages/medios/MedioShow.tsx. Todos ⊆ allowed_files. Bookkeeping:
+  progress/current-task.json, progress/history.md,
+  spec/features/04-prensa-directorio/task.md.
+- Desviaciones: ninguna de producto. Los canales genéricos no tienen FK a
+  `prensa.Contacto` (relación polimórfica por `content_type`/`object_id`), por
+  lo que la eliminación los limpia explícitamente con
+  `services.eliminar_canales_contacto`/`eliminar_canales_medio` para no dejar
+  huérfanos; queda dentro del alcance del entregable. Gate humano aprobado por
+  el Humano 2026-12-04 → COMPLETED.
