@@ -14,9 +14,12 @@
 - Verify: pytest + paso 6 (cobertura RLS).
 
 ## TASK-02 — API del directorio + validación CLABE
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (lógica de negocio)
-- allowed_files: ["backend/apps/prensa/", "backend/tests/"]
+- allowed_files: ["backend/apps/prensa/", "backend/tests/", "backend/config/"]
+  (**Corrección 2026-12-04:** `backend/config/` añadido para montar
+  `/api/v1/prensa/` en `config/urls.py`; **supersede** la lista original. Ver
+  ISSUE en history.md.)
 - Entregable: serializers/viewsets con filtros y paginación; asignación de
   folio con lock; cambio de postura con historial; CLABE con dígito
   verificador; cuentas enmascaradas por defecto; tests de CA-01, CA-02, CA-03.
@@ -25,7 +28,10 @@
 ## TASK-03 — Archivar, eliminar y reasignar
 - [ ] Estado: TODO
 - Gate: humano (lógica de negocio)
-- allowed_files: ["backend/apps/prensa/", "backend/tests/"]
+- allowed_files: ["backend/apps/prensa/", "backend/tests/", "backend/config/"]
+  (**Corrección preventiva 2026-12-04:** `backend/config/` añadido por si las
+  acciones requieren tocar el montaje de rutas; **supersede** la lista
+  original. Ver ISSUE en history.md.)
 - Entregable: acciones de archivar (individual y ≤ 20), eliminar definitivo
   (Admin, archivado previo, confirmación por folio, borra contactos/cuentas),
   reasignación en bloque; servicio `tiene_obligaciones_abiertas` (stub False

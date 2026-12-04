@@ -888,3 +888,61 @@
 - Estado: TASK-01 COMPLETED; siguiente TASK-02 (API del directorio + validación
   CLABE), `gate: humano`. `current-task.json` queda en IDLE (arranque en frío);
   puede iniciarse con `/start-task`.
+
+## 2026-12-04 — ISSUE (04-prensa-directorio TASK-02)
+
+- **Hallazgo del Trabajador (2026-12-04):** `allowed_files` de TASK-02
+  (`["backend/apps/prensa/", "backend/tests/"]`) omitía `backend/config/`;
+  sin montar `/api/v1/prensa/` en `config/urls.py` los endpoints no existen
+  fuera de tests. Mismo patrón recurrente: 03-core-soporte TASK-03,
+  04-prensa-directorio TASK-01 y ahora TASK-02.
+- **Corrección del Orquestador (2026-12-04), autorizada por el Humano:** se
+  amplía `allowed_files` de TASK-02 a `["backend/apps/prensa/",
+  "backend/tests/", "backend/config/"]` en
+  `spec/features/04-prensa-directorio/task.md` (marcado como **supersede**) y
+  en `progress/current-task.json`. Se aplica la misma corrección preventiva a
+  TASK-03 (hereda el patrón de acciones sobre la API). El gate se mantiene
+  `humano` (lógica de negocio). La tarea sigue `IN_PROGRESS`; el Trabajador
+  puede reanudar con `/start-task`.
+- **Mejora de proceso (tercera ocurrencia, candidata firme para ley 12):** al
+  escribir cualquier tarea cuyo entregable sea API/endpoints de una app, el
+  checklist del Orquestador debe incluir `backend/config/` en `allowed_files`
+  por defecto (montaje de rutas), no solo al crear la app.
+
+## 2026-12-04 — 04-prensa-directorio TASK-02 (Trabajador)
+
+- Entregable: API `/api/v1/prensa/` con viewsets/serializers de medios,
+  `TipoMedio` y `Rubro`; filtros (folio, nombre, tipo, rubro, estatus, postura,
+  responsable, municipio, archivado) y paginación estándar; folio asignado en
+  create con `FolioSeq` bloqueado por org; acción `postura` que anexa a
+  `HistorialPostura` (rechaza repetir la misma) y consulta
+  `historial-postura`; cuentas anidadas `medios/{id}/cuentas/` con CLABE de 18
+  dígitos validada por dígito verificador, tarjeta opcional, valores
+  enmascarados por defecto (`clabe_enmascarada`, `tarjeta_enmascarada`) y
+  revelado por el endpoint auditado de feature 03.
+- Verify: `scripts/verify.sh` verde — ruff (86 archivos); pytest 80 passed (4
+  nuevos de CA-01/CA-02/CA-03); eslint+tsc; build (944.73 kB); 44 deps sin
+  deriva; paso 6 "Cobertura RLS: 15 tablas de negocio con org_isolation +
+  FORCE".
+- Archivos: `backend/apps/prensa/` (`validators`, `serializers`, `filters`,
+  `views`, `urls`), `backend/config/urls.py`,
+  `backend/tests/test_prensa_api.py`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/04-prensa-directorio/task.md`. Todos ⊆ allowed_files
+  ampliados (`backend/apps/prensa/`, `backend/tests/`, `backend/config/`).
+- Desviaciones: ninguna. Nota de implementación: `DELETE /medios/{id}` responde
+  405 hasta TASK-03 (eliminar definitivo exige archivado + folio); se añaden
+  endpoints CRUD de los catálogos propios para alimentar los filtros del
+  frontend. Gate humano (lógica de negocio) → `READY_FOR_REVIEW`; no se marca
+  COMPLETED hasta aprobación.
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-02)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-02 (API del directorio +
+  validación CLABE). Se marca COMPLETED.
+- Verify: re-verify completo en verde al aprobar (`scripts/verify.sh`) — ruff,
+  80 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en 15
+  tablas con org_isolation + FORCE.
+- Estado: TASK-02 COMPLETED; siguiente TASK-03 (archivar, eliminar y
+  reasignar), `gate: humano`. `current-task.json` queda en IDLE (arranque en
+  frío); puede iniciarse con `/start-task`.
