@@ -329,3 +329,57 @@
 - Estado: TASK-01 COMPLETED; siguiente TASK-02 (migración base de privilegios),
   `gate: humano`. Puede iniciarse con `/start-task`. El ISSUE de recolección de
   tests sigue pendiente para el Orquestador.
+
+## 2026-12-03 — ISSUE (01-core-tenancy TASK-02)
+
+- Hallazgo (reportado por el Trabajador): el entregable de TASK-02 exige un test
+  de privilegios de `sigot_app`, pero sus `allowed_files` solo cubren
+  `backend/apps/core/migrations/` y pytest aún no descubre tests fuera de
+  `backend/tests/` (el punto ciego que arregla TASK-05). El test no se puede
+  crear sin violar la ley 2. Es el segundo bloqueo del mismo tipo en la feature
+  (ver ISSUE de TASK-01: entregable que no cabe en `allowed_files`).
+- Impacto: bloqueo de cierre de TASK-02; deuda de proceso recurrente al
+  escribir tareas.
+- Desviación reportada (aprobada): la migración 0002 añade GRANTs explícitos
+  retroactivos sobre tablas/secuencias de 0001 (los `ALTER DEFAULT PRIVILEGES`
+  no aplican a objetos preexistentes); sin ellos `sigot_app` no tendría acceso.
+- **Decisión del Humano (2026-12-03):** (1) TASK-02 queda como migración-only;
+  el test de privilegios se TRASLADA a TASK-05, que ya toca `backend/tests/`
+  y corrige el descubrimiento de pytest. (2) Se aprueba la desviación de los
+  GRANTs retroactivos; `plan.md` queda actualizado con la nota. Mismo patrón
+  de resolución que el ISSUE de TASK-01 (consistencia).
+- Mejora de proceso candidata (ley 12): al escribir `task.md`, validar que cada
+  entregable tipo "test" tenga un `allowed_files` donde pytest realmente lo
+  descubra.
+- Estado: resuelto por decisión del Humano (2026-12-03); el Orquestador aplicó
+  los cambios en `task.md` (supersede de TASK-02, entregable ampliado de
+  TASK-05) y `plan.md`. TASK-02 sigue en READY_FOR_REVIEW a la espera de la
+  aprobación del Humano (gate humano, DDL/seguridad).
+
+## 2026-12-03 — 01-core-tenancy TASK-02 (Trabajador)
+
+- Entregable: `backend/apps/core/migrations/0002_default_privileges.py` —
+  `ALTER DEFAULT PRIVILEGES FOR ROLE sigot_migrate` (TABLES: SELECT/INSERT/
+  UPDATE/DELETE; SEQUENCES: USAGE/SELECT) hacia `sigot_app`, más GRANTs
+  explícitos retroactivos sobre tablas/secuencias existentes de 0001 (los
+  defaults no aplican a objetos preexistentes; aprobado por el Humano). El test
+  de privilegios se traslada a TASK-05 (decisión del Humano; ver ISSUE arriba).
+- Verify: `scripts/verify.sh` verde (BD+init idempotente, ruff, pytest 1 passed,
+  eslint+tsc, build 878.87 kB, deriva 44 deps). Migración aplicada a la BD dev
+  (`manage.py migrate` OK); verificación manual: `pg_default_acl` muestra
+  `sigot_app=arwd` en TABLES y `rU` en SEQUENCES; tabla nueva creada por
+  `sigot_migrate` → CRUD como `sigot_app` OK; tablas existentes sin contexto →
+  0 filas (falla cerrada) sin permission denied.
+- Archivos: `backend/apps/core/migrations/0002_default_privileges.py`;
+  bookkeeping `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: GRANTs retroactivos sobre objetos de 0001 (autorizado por el
+  Humano 2026-12-03; registrado en `plan.md`). Gate humano (DDL/seguridad).
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-02)
+
+- **Decisión del Humano (2026-12-03):** aprueba y da por COMPLETED TASK-02
+  (migración base de privilegios), con la desviación de los GRANTs retroactivos
+  y el test trasladado a TASK-05 ya aprobados.
+- Estado: TASK-02 COMPLETED; siguiente TASK-03 (audit_log append-only),
+  `gate: humano`. Puede iniciarse con `/start-task`.

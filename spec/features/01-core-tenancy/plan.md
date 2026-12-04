@@ -19,6 +19,10 @@ Contrato:
 - `ALTER DEFAULT PRIVILEGES FOR ROLE sigot_migrate GRANT SELECT, INSERT,
   UPDATE, DELETE ON TABLES TO sigot_app;` y lo equivalente para
   `USAGE, SELECT ON SEQUENCES`.
+- **GRANT retroactivo (añadido 2026-12-03):** los default privileges solo
+  aplican a objetos creados DESPUÉS; la migración 0002 incluye además
+  `GRANT` explícito sobre las tablas/secuencias ya creadas por 0001, o
+  `sigot_app` quedaría sin acceso a ellas. Decisión del Humano (2026-12-03).
 - Plantilla de política por tabla de negocio (cada migración que cree tabla
   de negocio la incluye):
   `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` +
