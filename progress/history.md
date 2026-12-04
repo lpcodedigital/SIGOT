@@ -443,3 +443,39 @@
   thread-local delega en RLS; con tenant filtra). Se marca COMPLETED.
 - Estado: TASK-04 COMPLETED; siguiente TASK-05 (test de aislamiento + paso 6 de
   verify), `gate: humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-05 (Trabajador)
+
+- Entregable: `pyproject.toml` con `testpaths = ["backend"]` (pytest ahora
+  descubre `backend/apps/*/tests/`, cerrando el ISSUE de TASK-01);
+  `backend/tests/test_rls_isolation.py` (CA-01 con `django_db(transaction=True)`
+  y conexión como `sigot_app`: org A ve sus filas, org B no ve las de A, sin
+  contexto → cero filas, e insert cruzado A→B rechazado por `WITH CHECK`);
+  `backend/tests/test_default_privileges.py` (movido de TASK-02: GRANTs
+  retroactivos de 0001 y `ALTER DEFAULT PRIVILEGES` sobre tabla nueva creada
+  por `sigot_migrate`); paso 6/6 de `scripts/verify.sh` (migra la BD dev y
+  exige `org_isolation` + `ENABLE` + `FORCE` RLS en toda tabla con
+  `organization_id` y en `core_organization`, vía `pg_policies`/`pg_class`).
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff OK; pytest 19
+  passed (smoke + auditoría + tenancy + 6 de la app + 2 RLS + 2 privilegios);
+  eslint+tsc OK; build OK (878.87 kB); deriva 44 deps; paso 6 "Cobertura RLS: 3
+  tablas de negocio con org_isolation + FORCE".
+- Archivos: `pyproject.toml`, `scripts/verify.sh`,
+  `backend/tests/test_rls_isolation.py`, `backend/tests/test_default_privileges.py`;
+  bookkeeping `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: ninguna de producto. Nota de diseño: el paso 6 ejecuta
+  `migrate` (rol `sigot_migrate`) dentro de verify para que la comprobación de
+  `pg_policies` funcione también con un volumen nuevo/CI; no cambia el contrato
+  del plan (query a `pg_policies`). Gate humano (seguridad) →
+  `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-05)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-05 (test de aislamiento
+  CA-01 + `testpaths` ampliado + paso 6 de cobertura RLS + test de privilegios
+  movido desde TASK-02) con la nota de diseño de migrar la BD dev dentro del
+  paso 6. Se marca COMPLETED.
+- Estado: TASK-05 COMPLETED; siguiente TASK-06 (auditoría de cierre, Revisor en
+  sesión aparte), `gate: humano (cierre de feature)`. Puede iniciarse con
+  `/start-task`.

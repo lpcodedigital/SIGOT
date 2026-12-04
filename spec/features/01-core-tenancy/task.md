@@ -51,7 +51,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 - Verify: pytest (los tests de falla cerrada son parte del criterio).
 
 ## TASK-05 — Test de aislamiento + paso 6 de verify
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (seguridad)
 - allowed_files: ["backend/tests/", "scripts/verify.sh", "pyproject.toml"]
 - Entregable: corregir el punto ciego de verify (hallazgo de TASK-01,

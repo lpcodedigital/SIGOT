@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "01-core-tenancy",
-  "tarea_activa": "TASK-05",
+  "tarea_activa": "TASK-06",
   "estado": "TODO",
   "spec": "spec/features/01-core-tenancy/spec.md",
   "plan": "spec/features/01-core-tenancy/plan.md",
   "task": "spec/features/01-core-tenancy/task.md",
-  "allowed_files": ["backend/tests/", "scripts/verify.sh", "pyproject.toml"]
+  "allowed_files": []
 }

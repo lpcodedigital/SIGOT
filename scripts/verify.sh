@@ -7,6 +7,7 @@
 #   3. eslint + tsc --noEmit (frontend)
 #   4. npm run build (frontend)
 #   5. deriva de dependencias directas vs spec/constitution/tech-stack.md
+#   6. cobertura RLS: toda tabla de negocio con ENABLE + FORCE + org_isolation
 #
 # Todo corre en contenedores (Docker Compose dev): no hace falta Python ni
 # Node en el host (decisión del Humano 2026-12-02). El aprovisionamiento de la
@@ -38,7 +39,7 @@ on_error() {
 trap on_error ERR
 
 # ── 0. Aprovisionar BD (idempotente: mismo script que dev y CI) ────────────
-step "0/5 Aprovisionando BD (compose + init idempotente)"
+step "0/6 Aprovisionando BD (compose + init idempotente)"
 "${COMPOSE[@]}" up -d --wait db
 
 attempt=1
@@ -54,26 +55,26 @@ until "${COMPOSE[@]}" exec -T db psql -U sigot_admin -d sigot \
 done
 
 # ── 1. ruff (lint + format) ────────────────────────────────────────────────
-step "1/5 ruff check + ruff format --check (backend)"
+step "1/6 ruff check + ruff format --check (backend)"
 "${COMPOSE[@]}" run --rm --no-deps backend ruff check backend/
 "${COMPOSE[@]}" run --rm --no-deps backend ruff format --check backend/
 ok "ruff"
 
 # ── 2. pytest (backend, contra la BD del compose) ──────────────────────────
 # pytest-django crea una BD de test: usa el rol sigot_migrate (CREATEDB).
-step "2/5 pytest (backend contra la BD del compose)"
+step "2/6 pytest (backend contra la BD del compose)"
 "${COMPOSE[@]}" run --rm backend sh -c \
   'DATABASE_URL="$DATABASE_URL_MIGRATE" python -m pytest'
 ok "pytest"
 
 # ── 3. eslint + tsc --noEmit (frontend) ────────────────────────────────────
-step "3/5 eslint + tsc --noEmit (frontend)"
+step "3/6 eslint + tsc --noEmit (frontend)"
 "${COMPOSE[@]}" run --rm --no-deps frontend npm run lint
 "${COMPOSE[@]}" run --rm --no-deps frontend npm run typecheck
 ok "eslint + tsc"
 
 # ── 4. npm run build (frontend) ────────────────────────────────────────────
-step "4/5 npm run build (frontend)"
+step "4/6 npm run build (frontend)"
 "${COMPOSE[@]}" run --rm --no-deps frontend npm run build
 ok "build"
 
@@ -81,7 +82,7 @@ ok "build"
 # Solo se auditan las dependencias DIRECTAS de pyproject.toml y package.json;
 # las transitivas las congela el lockfile. Se ejecuta con Python dentro del
 # contenedor (sin depender del Python del host) montando el repo en /repo.
-step "5/5 Deriva de dependencias directas vs tech-stack.md"
+step "5/6 Deriva de dependencias directas vs tech-stack.md"
 "${COMPOSE[@]}" run --rm --no-deps -T -v "$REPO_ROOT:/repo:ro" backend \
   python - <<'PY'
 import json
@@ -196,5 +197,77 @@ def main() -> int:
 sys.exit(main())
 PY
 ok "sin deriva de dependencias"
+
+# ── 6. Cobertura RLS (pg_policies) ─────────────────────────────────────────
+# Toda tabla de negocio con columna organization_id (más core_organization)
+# debe tener ENABLE + FORCE ROW LEVEL SECURITY y la política org_isolation. Se
+# migra la BD dev con el rol de DDL para que el esquema exista incluso si el
+# volumen está nuevo (misma ruta que CI).
+step "6/6 Cobertura RLS (pg_policies)"
+"${COMPOSE[@]}" run --rm --no-deps -T backend \
+  python - <<'PY'
+import os
+import sys
+
+import django
+
+os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_MIGRATE"]
+django.setup()
+
+from django.core.management import call_command
+from django.db import connection
+
+call_command("migrate", interactive=False, verbosity=0)
+
+TENANT_TABLES_SQL = """
+WITH tenant_tables AS (
+    SELECT c.table_name
+    FROM information_schema.columns c
+    WHERE c.table_schema = current_schema()
+      AND c.column_name = 'organization_id'
+    UNION
+    SELECT 'core_organization'
+)
+SELECT t.table_name,
+       (p.policyname IS NOT NULL) AS has_policy,
+       COALESCE(cls.relrowsecurity, false) AS rls_enabled,
+       COALESCE(cls.relforcerowsecurity, false) AS rls_forced
+FROM tenant_tables t
+LEFT JOIN pg_policies p
+       ON p.schemaname = current_schema()
+      AND p.tablename = t.table_name
+      AND p.policyname = 'org_isolation'
+LEFT JOIN pg_class cls
+       ON cls.relname = t.table_name
+      AND cls.relnamespace = current_schema()::regnamespace
+ORDER BY t.table_name
+"""
+
+with connection.cursor() as cursor:
+    cursor.execute(TENANT_TABLES_SQL)
+    rows = cursor.fetchall()
+
+if not rows:
+    print("Cobertura RLS: no se encontraron tablas de negocio.", file=sys.stderr)
+    sys.exit(1)
+
+problems = []
+for table, has_policy, rls_enabled, rls_forced in rows:
+    if not has_policy:
+        problems.append(f"{table}: falta la política org_isolation")
+    if not rls_enabled:
+        problems.append(f"{table}: falta ENABLE ROW LEVEL SECURITY")
+    if not rls_forced:
+        problems.append(f"{table}: falta FORCE ROW LEVEL SECURITY")
+
+if problems:
+    print("Cobertura RLS incompleta:", file=sys.stderr)
+    for problem in problems:
+        print(f"  - {problem}", file=sys.stderr)
+    sys.exit(1)
+
+print(f"Cobertura RLS: {len(rows)} tablas de negocio con org_isolation + FORCE.")
+PY
+ok "cobertura RLS"
 
 printf '\n\033[1;32m✔ verify OK\033[0m\n'
