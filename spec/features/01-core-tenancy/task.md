@@ -32,7 +32,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
   automatizado pasa en TASK-05.
 
 ## TASK-03 — audit_log append-only
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (seguridad/DDL)
 - allowed_files: ["backend/apps/core/", "backend/tests/"]
 - Entregable: modelo `AuditLog` con hash encadenado e inserción con lock;
