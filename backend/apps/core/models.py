@@ -97,3 +97,45 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+
+class AuditLog(models.Model):
+    """Append-only audit trail with a per-organization hash chain.
+
+    Rows are written exclusively through ``apps.core.audit.log`` (the single
+    write path). The migration revokes UPDATE/DELETE from the runtime role, so
+    the chain cannot be rewritten once persisted.
+    """
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="audit_logs"
+    )
+    user = models.ForeignKey(
+        "core.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_logs",
+    )
+    accion = models.CharField(max_length=100)
+    entidad = models.CharField(max_length=100)
+    entity_id = models.CharField(max_length=100, blank=True, default="")
+    payload = models.JSONField(default=dict, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    prev_hash = models.CharField(max_length=64)
+    hash = models.CharField(max_length=64, unique=True)
+
+    class Meta:
+        db_table = "core_audit_log"
+        ordering = ["-id"]
+        verbose_name = "registro de auditoría"
+        verbose_name_plural = "registros de auditoría"
+        indexes = [
+            models.Index(
+                fields=["organization", "-created_at"], name="core_audit_log_org_created_idx"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.accion} {self.entidad} ({self.organization_id})"

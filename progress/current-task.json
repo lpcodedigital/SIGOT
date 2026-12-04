@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "01-core-tenancy",
-  "tarea_activa": null,
-  "estado": "IDLE",
+  "tarea_activa": "TASK-04",
+  "estado": "TODO",
   "spec": "spec/features/01-core-tenancy/spec.md",
   "plan": "spec/features/01-core-tenancy/plan.md",
   "task": "spec/features/01-core-tenancy/task.md",
-  "allowed_files": []
+  "allowed_files": ["backend/apps/core/", "backend/config/", "backend/tests/"]
 }

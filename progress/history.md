@@ -383,3 +383,32 @@
   y el test trasladado a TASK-05 ya aprobados.
 - Estado: TASK-02 COMPLETED; siguiente TASK-03 (audit_log append-only),
   `gate: humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-03 (Trabajador)
+
+- Entregable: modelo `AuditLog` append-only (`db_table=core_audit_log`) con hash
+  encadenado `sha256(prev_hash + contenido canónico)`, API interna
+  `apps.core.audit.log()` como único punto de escritura (lock por organización +
+  `SELECT ... FOR UPDATE` de la última fila para mantener la cadena bajo
+  concurrencia), migración `0003_auditlog` con RLS `org_isolation` y `REVOKE
+  UPDATE, DELETE ... FROM sigot_app` posterior a los default privileges. Tests:
+  cadena de hash íntegra, UPDATE/DELETE denegados como `sigot_app`, y dos
+  inserciones concurrentes conservan la cadena.
+- Verify: `scripts/verify.sh` verde (BD+init idempotente, ruff, pytest 4 passed
+  = smoke + 3 de auditoría, eslint+tsc, build 878.87 kB, deriva 44 deps);
+  `makemigrations --check` sin cambios.
+- Archivos: `backend/apps/core/models.py`, `backend/apps/core/audit.py`,
+  `backend/apps/core/migrations/0003_auditlog.py`,
+  `backend/tests/test_audit_log.py`; bookkeeping `progress/current-task.json`,
+  `progress/history.md`, `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: detalle de robustez — además del lock de la última fila se
+  bloquea la fila de la organización para cubrir la carrera cuando aún no hay
+  filas (consistente con la mitigación del plan "secuencia por organización +
+  lock de fila al insertar"). Sin cambio de contrato ni de seguridad.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-03)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-03 (audit_log append-only)
+  con el detalle de robustez del lock por organización. Se marca COMPLETED.
+- Estado: TASK-03 COMPLETED; siguiente TASK-04 (contexto de tenant + Manager,
+  falla cerrada), `gate: humano`. Puede iniciarse con `/start-task`.
