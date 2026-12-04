@@ -124,6 +124,97 @@ export interface CuentaPayload {
   activa: boolean;
 }
 
+export type TelefonoTipo = "casa" | "celular";
+
+export interface TelefonoCanal {
+  id: string;
+  content_type: string;
+  object_id: string;
+  codigo_pais: string;
+  numero: string;
+  tipo: TelefonoTipo;
+  proveedor: string;
+  whatsapp: boolean;
+  activo: boolean;
+  principal: boolean;
+}
+
+export interface CorreoCanal {
+  id: string;
+  content_type: string;
+  object_id: string;
+  usuario: string;
+  dominio: string;
+  dominio_otro: string | null;
+  activo: boolean;
+  principal: boolean;
+}
+
+export interface RedSocialCanal {
+  id: string;
+  content_type: string;
+  object_id: string;
+  tipo: string;
+  url_o_usuario: string;
+  activo: boolean;
+  principal: boolean;
+}
+
+export interface Contacto {
+  id: string;
+  nombre: string;
+  principal: boolean;
+  telefonos: TelefonoCanal[];
+  correos: CorreoCanal[];
+  redes: RedSocialCanal[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContactoPayload {
+  nombre: string;
+  principal: boolean;
+}
+
+export interface TelefonoPayload {
+  codigo_pais: string;
+  numero: string;
+  tipo: TelefonoTipo;
+  proveedor: string;
+  whatsapp: boolean;
+  principal: boolean;
+}
+
+export interface CorreoPayload {
+  usuario: string;
+  dominio: string;
+  dominio_otro: string | null;
+  principal: boolean;
+}
+
+export interface RedSocialPayload {
+  tipo: string;
+  url_o_usuario: string;
+  principal: boolean;
+}
+
+export const CONTACTOS_OWNER = "prensa.contacto";
+
+export const TELEFONO_TIPO_OPTIONS: { value: TelefonoTipo; label: string }[] = [
+  { value: "celular", label: "Celular" },
+  { value: "casa", label: "Casa" },
+];
+
+export const RED_SOCIAL_OPTIONS: { value: string; label: string }[] = [
+  { value: "facebook", label: "Facebook" },
+  { value: "instagram", label: "Instagram" },
+  { value: "x", label: "X" },
+  { value: "tiktok", label: "TikTok" },
+  { value: "youtube", label: "YouTube" },
+  { value: "sitio_web", label: "Sitio web" },
+  { value: "otra", label: "Otra" },
+];
+
 export const POSTURA_OPTIONS: { value: Postura; label: string }[] = [
   { value: "a_favor", label: "A favor" },
   { value: "neutral", label: "Neutral" },
@@ -228,6 +319,71 @@ export async function crearCuenta(id: string, payload: CuentaPayload): Promise<v
 
 export async function eliminarCuenta(id: string, cuentaId: string): Promise<void> {
   await apiClient.delete(`/prensa/medios/${id}/cuentas/${cuentaId}/`);
+}
+
+export function fetchContactos(id: string): Promise<Contacto[]> {
+  return getAll<Contacto>(`/prensa/medios/${id}/contactos/`);
+}
+
+export async function crearContacto(id: string, payload: ContactoPayload): Promise<Contacto> {
+  const { data } = await apiClient.post<Contacto>(`/prensa/medios/${id}/contactos/`, payload);
+  return data;
+}
+
+export async function actualizarContacto(
+  id: string,
+  contactoId: string,
+  payload: ContactoPayload,
+): Promise<Contacto> {
+  const { data } = await apiClient.patch<Contacto>(
+    `/prensa/medios/${id}/contactos/${contactoId}/`,
+    payload,
+  );
+  return data;
+}
+
+export async function eliminarContacto(id: string, contactoId: string): Promise<void> {
+  await apiClient.delete(`/prensa/medios/${id}/contactos/${contactoId}/`);
+}
+
+export async function crearTelefonoContacto(
+  contactoId: string,
+  payload: TelefonoPayload,
+): Promise<void> {
+  await apiClient.post("/genericos/telefonos/", {
+    content_type: CONTACTOS_OWNER,
+    object_id: contactoId,
+    ...payload,
+  });
+}
+
+export async function crearCorreoContacto(
+  contactoId: string,
+  payload: CorreoPayload,
+): Promise<void> {
+  await apiClient.post("/genericos/correos/", {
+    content_type: CONTACTOS_OWNER,
+    object_id: contactoId,
+    ...payload,
+  });
+}
+
+export async function crearRedSocialContacto(
+  contactoId: string,
+  payload: RedSocialPayload,
+): Promise<void> {
+  await apiClient.post("/genericos/redes-sociales/", {
+    content_type: CONTACTOS_OWNER,
+    object_id: contactoId,
+    ...payload,
+  });
+}
+
+export async function eliminarCanal(
+  recurso: "telefonos" | "correos" | "redes-sociales",
+  canalId: string,
+): Promise<void> {
+  await apiClient.delete(`/genericos/${recurso}/${canalId}/`);
 }
 
 export async function revelarCampo(

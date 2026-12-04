@@ -48,7 +48,7 @@
 - Verify: eslint, tsc, build.
 
 ## TASK-04B — API y UI de contactos del medio
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (lógica de negocio / API)
 - allowed_files: ["backend/apps/prensa/", "backend/tests/", "backend/config/", "frontend/src/"]
   (**Corrección 2026-12-04:** tarea añadida por vacío de planeación — el plan

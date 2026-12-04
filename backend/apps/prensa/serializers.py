@@ -6,11 +6,19 @@ CLABE/card by default; the clear-text values are write-only and can be recovered
 exclusively through the audited reveal endpoint from feature 03.
 """
 
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from rest_framework import serializers
 
 from apps.core.fields import mask_value
+from apps.genericos.models import Correo as CorreoGenerico
+from apps.genericos.models import RedSocial as RedSocialGenerico
+from apps.genericos.models import Telefono as TelefonoGenerico
+from apps.genericos.serializers import CorreoSerializer as CorreoGenericoSerializer
+from apps.genericos.serializers import RedSocialSerializer as RedSocialGenericoSerializer
+from apps.genericos.serializers import TelefonoSerializer as TelefonoGenericoSerializer
 from apps.prensa.models import (
+    Contacto,
     CuentaBancaria,
     FolioSeq,
     HistorialPostura,
@@ -174,5 +182,73 @@ class CuentaBancariaSerializer(serializers.ModelSerializer):
             if conflicts.exists():
                 raise serializers.ValidationError(
                     {"principal": "Ya existe una cuenta principal para este medio."}
+                )
+        return attrs
+
+
+class ContactoSerializer(serializers.ModelSerializer):
+    """A media contact with its generic channels rendered read-only.
+
+    Phones, emails and social profiles live in the generic app and are addressed
+    by ``content_type`` (``prensa.contacto``) plus the contact id, so clients
+    manage them through ``/api/v1/genericos/*``. This serializer only exposes
+    them grouped for convenience. The single-``principal`` rule is a partial
+    unique constraint, so DRF's automatic validator is disabled and enforced
+    here with a friendly 400.
+    """
+
+    telefonos = serializers.SerializerMethodField()
+    correos = serializers.SerializerMethodField()
+    redes = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
+
+    class Meta:
+        model = Contacto
+        fields = [
+            "id",
+            "nombre",
+            "principal",
+            "telefonos",
+            "correos",
+            "redes",
+            "created_at",
+            "updated_at",
+        ]
+        validators = []
+
+    def _canales(self, obj, model, serializer_class):
+        queryset = model.objects.filter(
+            content_type=ContentType.objects.get_for_model(Contacto),
+            object_id=str(obj.id),
+            organization_id=obj.organization_id,
+        )
+        return serializer_class(queryset, many=True).data
+
+    def get_telefonos(self, obj):
+        return self._canales(obj, TelefonoGenerico, TelefonoGenericoSerializer)
+
+    def get_correos(self, obj):
+        return self._canales(obj, CorreoGenerico, CorreoGenericoSerializer)
+
+    def get_redes(self, obj):
+        return self._canales(obj, RedSocialGenerico, RedSocialGenericoSerializer)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        principal = attrs.get("principal", getattr(self.instance, "principal", False))
+        if principal:
+            medio = self.context.get("medio") or getattr(self.instance, "medio", None)
+            organization_id = self.context.get("organization_id")
+            if organization_id is None and self.instance is not None:
+                organization_id = self.instance.organization_id
+            conflicts = Contacto.objects.filter(
+                medio=medio, organization_id=organization_id, principal=True
+            )
+            if self.instance is not None:
+                conflicts = conflicts.exclude(pk=self.instance.pk)
+            if conflicts.exists():
+                raise serializers.ValidationError(
+                    {"principal": "Ya existe un contacto principal para este medio."}
                 )
         return attrs

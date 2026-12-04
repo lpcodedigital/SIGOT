@@ -27,6 +27,7 @@ from apps.prensa import services
 from apps.prensa.filters import MedioFilter
 from apps.prensa.models import HistorialPostura, Medio, Rubro, TipoMedio
 from apps.prensa.serializers import (
+    ContactoSerializer,
     CuentaBancariaSerializer,
     HistorialPosturaSerializer,
     MedioSerializer,
@@ -180,6 +181,61 @@ class MedioViewSet(TenantAPIView, ModelViewSet):
         serializer.save()
         return Response(serializer.data)
 
+    def _contacto_context(self, medio):
+        context = self.get_serializer_context()
+        context["medio"] = medio
+        context["organization_id"] = medio.organization_id
+        return context
+
+    @action(detail=True, methods=["get", "post"], url_path="contactos")
+    def contactos(self, request, pk=None):
+        medio = self.get_object()
+
+        if request.method == "GET":
+            queryset = medio.contactos.all()
+            page = self.paginate_queryset(queryset)
+            serializer = ContactoSerializer(
+                page if page is not None else queryset,
+                many=True,
+                context=self._contacto_context(medio),
+            )
+            if page is not None:
+                return self.get_paginated_response(serializer.data)
+            return Response(serializer.data)
+
+        serializer = ContactoSerializer(data=request.data, context=self._contacto_context(medio))
+        serializer.is_valid(raise_exception=True)
+        serializer.save(medio=medio, organization_id=medio.organization_id)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(
+        detail=True,
+        methods=["get", "put", "patch", "delete"],
+        url_path=r"contactos/(?P<contacto_id>[^/.]+)",
+    )
+    def contacto_detalle(self, request, pk=None, contacto_id=None):
+        medio = self.get_object()
+        contacto = get_object_or_404(medio.contactos.all(), pk=contacto_id)
+
+        if request.method == "GET":
+            serializer = ContactoSerializer(contacto, context=self._contacto_context(medio))
+            return Response(serializer.data)
+
+        if request.method == "DELETE":
+            services.eliminar_canales_contacto(contacto)
+            contacto.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        serializer = ContactoSerializer(
+            contacto,
+            data=request.data,
+            partial=request.method == "PATCH",
+            context=self._contacto_context(medio),
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
     @action(detail=True, methods=["post"])
     def archivar(self, request, pk=None):
         medio = self.get_object()
@@ -247,6 +303,7 @@ class MedioViewSet(TenantAPIView, ModelViewSet):
                 payload={"folio": medio.folio, "nombre": medio.nombre},
                 ip=request.META.get("REMOTE_ADDR") or None,
             )
+            services.eliminar_canales_medio(medio)
             medio.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
