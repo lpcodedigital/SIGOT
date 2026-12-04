@@ -1,7 +1,7 @@
 # Tareas — 03-core-soporte
 
 ## TASK-01 — Campo cifrado + revelado auditado
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (seguridad)
 - allowed_files: ["backend/apps/core/", "backend/config/", "backend/tests/", ".env.example"]
 - Entregable: `EncryptedTextField` con MultiFernet y prefijo `enc:v1:`;

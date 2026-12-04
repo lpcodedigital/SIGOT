@@ -20,6 +20,11 @@ env = environ.Env(
 # Secrets: no defaults, fail loudly if missing.
 SECRET_KEY = env("SECRET_KEY")
 
+# Fernet keys for EncryptedTextField, comma-separated. The first key encrypts;
+# every listed key can decrypt, enabling rotation without downtime. The field
+# raises ImproperlyConfigured lazily when the list is empty (plan 03 §Cifrado).
+FERNET_KEYS = env.list("FERNET_KEYS", default=[])
+
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
