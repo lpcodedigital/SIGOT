@@ -62,7 +62,7 @@
 - Verify: pytest + eslint + tsc + build.
 
 ## TASK-05 — Seed sintético de ~126 medios
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (gate auto, aprobada por el Humano 2026-12-04)
 - Gate: auto
 - allowed_files: ["backend/apps/prensa/management/"]
 - Entregable: comando `seed_prensa_demo` (datos ficticios, variedad de

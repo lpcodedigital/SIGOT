@@ -1,8 +1,8 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "04-prensa-directorio",
-  "tarea_activa": null,
-  "estado": "IDLE",
+  "tarea_activa": "TASK-06",
+  "estado": "TODO",
   "spec": "spec/features/04-prensa-directorio/spec.md",
   "plan": "spec/features/04-prensa-directorio/plan.md",
   "task": "spec/features/04-prensa-directorio/task.md",
