@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/v1/health/", health, name="health"),
     path("api/v1/auth/", include("apps.core.urls")),
     path("api/v1/catalogos/", include("apps.catalogos.urls")),
+    path("api/v1/genericos/", include("apps.genericos.urls")),
     path("api/v1/reveal", RevealView.as_view(), name="reveal"),
     path("api/v1/files", StoredFileUploadView.as_view(), name="stored-file-upload"),
     path(
