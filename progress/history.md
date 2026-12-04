@@ -553,3 +553,23 @@
   en plan.md original → **autorizados por el Humano el 2026-12-04** y
   asentados en plan.md con **supersede**; ISSUE de proceso registrado y
   resuelto en la entrada anterior.
+
+## 2026-12-04 — 02-core-auth TASK-02 (Trabajador)
+- Entregable: modelo `Invitation` (token SHA-256, un solo uso, 72 h; `role`,
+  `expires_at`, `used_at`, `created_by`), comando `create_invitation`
+  (`--org --email --role`, resuelve la org bajo RLS e imprime el token una
+  sola vez) y `POST /api/v1/auth/register` que valida hash/caducidad/uso único
+  y crea el usuario activo en la org de la invitación; tests de CA-04.
+- Verify: scripts/verify.sh completo en verde — ruff, 31 pytest, eslint+tsc,
+  build, 44 deps sin deriva, RLS 4 tablas con org_isolation + FORCE.
+- Archivos: backend/apps/core/{models,invitations,auth_views,urls}.py,
+  backend/apps/core/management/commands/create_invitation.py,
+  backend/apps/core/migrations/0005_invitation.py,
+  backend/tests/test_invitations.py. Todos ⊆ allowed_files.
+- Desviaciones: política RLS `invitation_org_lookup` (lookup acotado por slug,
+  fail-closed vía `app.invitation_org_slug`) no descrita en plan.md original →
+  **autorizada por el Humano el 2026-12-04**. `invitation_token_lookup` sigue
+  el patrón ya aprobado de `user_auth_lookup`.
+- **Aprobación del Humano (2026-12-04):** aprueba TASK-02 y la política
+  `invitation_org_lookup`. TASK-02 pasa a COMPLETED. Siguiente: TASK-03
+  (gate humano).

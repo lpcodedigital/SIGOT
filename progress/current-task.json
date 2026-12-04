@@ -1,7 +1,7 @@
 {
   "proyecto": "SIGOT",
   "feature_activa": "02-core-auth",
-  "tarea_activa": "TASK-02",
+  "tarea_activa": "TASK-03",
   "estado": "TODO",
   "spec": "spec/features/02-core-auth/spec.md",
   "plan": "spec/features/02-core-auth/plan.md",
