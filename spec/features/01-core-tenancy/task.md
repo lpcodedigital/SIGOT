@@ -74,7 +74,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
   Humano (2026-12-03).
 
 ## TASK-06 — Auditoría de cierre (Revisor, solo lectura)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (cierre de feature)
 - allowed_files: []
 - Entregable: verify completo; diff acotado a los allowed_files acumulados

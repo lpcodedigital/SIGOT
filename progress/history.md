@@ -479,3 +479,47 @@
 - Estado: TASK-05 COMPLETED; siguiente TASK-06 (auditoría de cierre, Revisor en
   sesión aparte), `gate: humano (cierre de feature)`. Puede iniciarse con
   `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-06 (Revisor)
+
+- Entregable: auditoría de cierre de solo lectura. Verify completo verde; diff
+  acotado (37e4151..HEAD) con todo el código de producto dentro de los
+  allowed_files acumulados de la feature; cero deps/config fuera de
+  `tech-stack.md`; checklist CA-01…CA-05 cumplido; `makemigrations --check` sin
+  drift.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (28 files);
+  pytest 19 passed; eslint+tsc OK; build 878.87 kB; deriva 44 deps sin deriva;
+  paso 6 "Cobertura RLS: 3 tablas de negocio con org_isolation + FORCE".
+- Archivos: ninguno de producto (auditoría de solo lectura); bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: ninguna. Observación no bloqueante: CA-02 se demuestra con
+  catálogo compartido (`requires_tenant=False`) para el caso cero filas; el
+  camino de vista de negocio sin auth se cubre con 403.
+- **Aprobación del Humano (2026-12-03):** aprueba el veredicto VERDE y el cierre
+  de la feature. TASK-06 pasa a COMPLETED.
+
+## 2026-12-03 — Cierre de feature 01-core-tenancy (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~35–45k (estimado, no instrumentado);
+  tiempo ~1 sesión intensa. Subtareas de corrección: 0 en código; 2 ISSUEs de
+  planeación resueltos por decisión del Humano (TASK-01: recolección de tests;
+  TASK-02: test de privilegios trasladado a TASK-05).
+- Mejora de proceso aplicada: **Revisor como sesión aparte** para la auditoría
+  de cierre (regla del roadmap); veredicto emitido sin tocar código de producto.
+  Medición: auditoría = 1 verify completo verde + diff acotado + checklist
+  CA-01…CA-05, sin cambios de producto.
+- Estado: **feature 01-core-tenancy CERRADA** (auditoría verde + aprobación del
+  Humano). Siguiente: 02-core-auth (el Orquestador puede generar su `plan.md`
+  conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-04 — Apertura de 02-core-auth (Orquestador)
+- Entregable: plan de 02-core-auth **ratificado por el Humano (2026-12-04)**
+  tras cierre verde de 01-core-tenancy (ley 11). spec.md, plan.md y task.md
+  ya existían completos y coherentes con la constitución y tech-stack.md:
+  sin cambios, sin dependencias nuevas.
+- Verify: no aplica (sin cambios de producto; solo punteros).
+- Archivos: progress/current-task.json, progress/history.md.
+- Desviaciones: ninguna.
+- Estado: `current-task.json` apuntado a 02-core-auth TASK-01 (gate humano,
+  auth). Lista para `/start-task` en sesión limpia de Trabajador.
