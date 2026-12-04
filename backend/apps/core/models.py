@@ -6,6 +6,8 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from apps.core.managers import OrganizationManager
+
 REGLA_CUADRE_CHOICES = ("bloqueo", "advertencia")
 CONFIG_KEYS = frozenset({"regla_cuadre", "estado_parcial"})
 
@@ -20,6 +22,8 @@ class Organization(models.Model):
     activa = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = OrganizationManager()
 
     class Meta:
         ordering = ["nombre"]
@@ -52,8 +56,8 @@ class Organization(models.Model):
             raise ValidationError({"config": "estado_parcial debe ser booleano."})
 
 
-class UserManager(BaseUserManager):
-    """Manager for the custom email-based user model."""
+class UserManager(OrganizationManager, BaseUserManager):
+    """Manager for the custom email-based user model, scoped by tenant."""
 
     def create_user(self, email: str, password: str | None = None, **extra_fields):
         if not email:

@@ -53,6 +53,11 @@ ASGI_APPLICATION = "config.asgi.application"
 
 DATABASES = {"default": env.db("DATABASE_URL")}
 
+# Each request runs inside a transaction so the tenant context issued by
+# ``TenantAPIView`` via ``SET LOCAL app.current_org_id`` lives for the whole
+# request (plan §Contexto de tenant).
+DATABASES["default"]["ATOMIC_REQUESTS"] = True
+
 # Test database: created by sigot_migrate (CREATEDB), runtime stays minimal.
 _migrate_url = env("DATABASE_URL_MIGRATE", default="")
 if _migrate_url:
