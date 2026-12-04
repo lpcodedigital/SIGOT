@@ -523,3 +523,33 @@
 - Desviaciones: ninguna.
 - Estado: `current-task.json` apuntado a 02-core-auth TASK-01 (gate humano,
   auth). Lista para `/start-task` en sesión limpia de Trabajador.
+
+## 2026-12-04 — ISSUE (02-core-auth TASK-01)
+- Hallazgo: el Trabajador implementó una migración/RLS no descrita en plan.md
+  (política `user_auth_lookup` + claim `org_id` en los tokens) **antes** de
+  reportarla. El orden correcto era `/log-issue` primero y esperar la decisión
+  del Humano. Lo reportó transparentemente al entregar en READY_FOR_REVIEW.
+- Impacto: deuda de proceso (no bloquea la tarea; la solución técnica es
+  sólida, fail-closed y verify está verde).
+- Propuesta: recordatorio de proceso — ante un vacío de spec, `/log-issue`
+  antes de implementar. La solución técnica quedó aprobada y asentada con
+  fecha en plan.md (2026-12-04, decisión del Humano con **supersede**).
+- Estado: **resuelto** — decisión del Humano asentada en plan.md el
+  2026-12-04; se cierra con la tarea.
+
+## 2026-12-04 — 02-core-auth TASK-01 (Trabajador)
+- Entregable: endpoints `POST /api/v1/auth/login`, `/refresh`, `/logout` y
+  `GET /api/v1/auth/me` según contratos del plan; access en body, refresh en
+  cookie HttpOnly/Secure/SameSite=Lax `Path=/api/v1/auth`; rotación con
+  blacklist en BD (simplejwt 5.5.1, access 15 min / refresh 7 días); tests de
+  CA-01 (rotación + reuso→401) y CA-02 (logout revoca server-side).
+- Verify: scripts/verify.sh completo en verde — ruff, 26 pytest, eslint+tsc,
+  build, 44 deps sin deriva, RLS 3 tablas con org_isolation + FORCE.
+- Archivos: backend/config/settings/base.py, backend/config/urls.py,
+  backend/apps/core/{auth_views,authentication,urls,managers,views}.py,
+  backend/apps/core/migrations/0004_user_auth_lookup_policy.py,
+  backend/tests/test_auth.py. Todos ⊆ allowed_files.
+- Desviaciones: política RLS `user_auth_lookup` + claim `org_id` no descritos
+  en plan.md original → **autorizados por el Humano el 2026-12-04** y
+  asentados en plan.md con **supersede**; ISSUE de proceso registrado y
+  resuelto en la entrada anterior.
