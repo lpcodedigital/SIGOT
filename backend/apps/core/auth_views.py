@@ -17,6 +17,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.core import audit
 from apps.core.invitations import hash_token
 from apps.core.managers import clear_current_org, set_current_org, set_org_context
 from apps.core.models import Invitation, User
@@ -24,6 +25,9 @@ from apps.core.views import TenantAPIView
 
 REFRESH_COOKIE_NAME = "refresh"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
+
+AUDIT_ACCION_LOGIN_OK = "iniciar_sesion"
+AUDIT_ACCION_LOGIN_FAIL = "iniciar_sesion_fallido"
 
 
 def _set_config(key: str, value: str) -> None:
@@ -57,6 +61,28 @@ def _lookup_invitation(token_hash: str):
         return Invitation.objects.filter(token_hash=token_hash).first()
     finally:
         _set_config("app.invitation_token_hash", "")
+
+
+def _audit_login(request, user, *, ok: bool) -> None:
+    """Append a login attempt to the audit log of the user's organization.
+
+    Only attempts whose email resolves to a user can be attributed to a tenant
+    (the audit log is per-organization and RLS fails closed); unknown emails
+    never reach this helper. The tenant context must already be set.
+    """
+    audit.log(
+        AUDIT_ACCION_LOGIN_OK if ok else AUDIT_ACCION_LOGIN_FAIL,
+        "usuario",
+        organization=user.organization_id,
+        user=user if ok else None,
+        entity_id=str(user.pk),
+        payload={
+            "email": user.email,
+            "user_agent": (request.META.get("HTTP_USER_AGENT") or "")[:512],
+            "resultado": "exito" if ok else "fallo",
+        },
+        ip=request.META.get("REMOTE_ADDR") or None,
+    )
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -98,11 +124,19 @@ class LoginView(APIView):
 
         clear_current_org()
         user = _lookup_user_for_login(email)
-        if user is None or not user.is_active or not user.check_password(password):
+        if user is None:
+            # Unknown email: no tenant to attribute the audit entry to.
             return Response({"detail": "Credenciales inválidas."}, status=401)
 
+        # The email resolves to a user, so the attempt can be audited (CA-05).
         set_org_context(user.organization_id)
         set_current_org(user.organization_id)
+
+        if not user.is_active or not user.check_password(password):
+            _audit_login(request, user, ok=False)
+            return Response({"detail": "Credenciales inválidas."}, status=401)
+
+        _audit_login(request, user, ok=True)
 
         refresh = RefreshToken.for_user(user)
         refresh["org_id"] = str(user.organization_id)

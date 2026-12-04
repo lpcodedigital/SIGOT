@@ -573,3 +573,29 @@
 - **Aprobación del Humano (2026-12-04):** aprueba TASK-02 y la política
   `invitation_org_lookup`. TASK-02 pasa a COMPLETED. Siguiente: TASK-03
   (gate humano).
+
+## 2026-12-04 — 02-core-auth TASK-03 (Trabajador)
+- Entregable: permisos base `IsAdmin`/`IsEditor`/`IsViewer` en
+  `core/permissions.py` (visor = solo lectura vía `SAFE_METHODS`, CA-03); el
+  login escribe cada intento (éxito/fallo) en `audit_log` con usuario, IP,
+  user-agent y resultado (CA-05).
+- Verify: `scripts/verify.sh` completo en verde — ruff, 49 pytest (incluye
+  tests de CA-03 y CA-05), eslint+tsc, build, 44 deps sin deriva, RLS 4 tablas
+  con org_isolation + FORCE.
+- Archivos: backend/apps/core/permissions.py,
+  backend/apps/core/auth_views.py, backend/tests/test_permissions.py,
+  backend/tests/test_auth.py. Todos ⊆ allowed_files.
+- Desviaciones: un login con email desconocido no se audita porque no existe
+  organización a la que atribuir la fila (`audit_log` es por tenant y RLS
+  falla cerrado); los fallos con email existente sí se auditan. Pendiente de
+  aprobación del Humano (gate humano). Siguiente: TASK-04 (gate auto).
+
+## 2026-12-04 — Decisión del Humano sobre desviación de TASK-03 (Orquestador)
+- Decisión: el Humano **acepta la desviación** (Opción A): no se auditan
+  logins con email desconocido; auditarlo exigiría relajar el aislamiento
+  RLS de `audit_log`, lo cual se rechaza.
+- Acción del Orquestador: CA-05 de `spec/features/02-core-auth/spec.md`
+  actualizado con matiz fechado y marca **supersede** (2026-12-04).
+- Estado: TASK-03 queda con visto bueno del Humano; el checkbox de COMPLETED
+  y el avance de `current-task.json` los ejecuta el Trabajador vía
+  `/close-task` (no el Orquestador). Siguiente: TASK-04 (gate auto).

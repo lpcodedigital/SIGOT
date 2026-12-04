@@ -38,6 +38,11 @@ comando de administración (recorte del prototipo) y los 3 roles fijos.
 - CA-04: `create_invitation` genera token usable una sola vez; token usado o
   expirado → rechazado. El token se guarda HASHEADO, nunca en claro.
 - CA-05: cada login (éxito y fallo) queda en `audit_log`.
+  **supersede (2026-12-04, decisión del Humano):** se audita cada login de
+  éxito y cada fallo **con email existente** en el sistema. Un intento con
+  email desconocido no genera fila: `audit_log` es por tenant y no hay
+  organización a la que atribuirla (RLS falla cerrado; escribirla exigiría
+  relajar el aislamiento, rechazado).
 
 ## Riesgos
 

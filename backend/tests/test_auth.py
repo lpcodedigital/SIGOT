@@ -6,7 +6,8 @@ import pytest
 from django.db import connection, transaction
 from rest_framework.test import APIClient
 
-from apps.core.models import Organization, User
+from apps.core.auth_views import AUDIT_ACCION_LOGIN_FAIL, AUDIT_ACCION_LOGIN_OK
+from apps.core.models import AuditLog, Organization, User
 
 pytestmark = pytest.mark.django_db
 
@@ -141,3 +142,36 @@ def test_me_without_token_is_rejected() -> None:
     response = client.get("/api/v1/auth/me")
 
     assert response.status_code in (401, 403)
+
+
+def test_successful_login_is_written_to_audit_log() -> None:
+    user = _make_user()
+    _set_org("")
+    client = APIClient()
+
+    assert _login(client).status_code == 200
+
+    _set_org(str(user.organization_id))
+    entry = AuditLog.objects.get(accion=AUDIT_ACCION_LOGIN_OK)
+    assert entry.organization_id == user.organization_id
+    assert entry.user_id == user.id
+    assert entry.entidad == "usuario"
+    assert entry.entity_id == str(user.id)
+    assert entry.payload["email"] == user.email
+    assert entry.payload["resultado"] == "exito"
+
+
+def test_failed_login_is_written_to_audit_log() -> None:
+    user = _make_user()
+    _set_org("")
+    client = APIClient()
+
+    assert _login(client, password="wrong-password").status_code == 401
+
+    _set_org(str(user.organization_id))
+    entry = AuditLog.objects.get(accion=AUDIT_ACCION_LOGIN_FAIL)
+    assert entry.organization_id == user.organization_id
+    assert entry.user_id is None
+    assert entry.entity_id == str(user.id)
+    assert entry.payload["email"] == user.email
+    assert entry.payload["resultado"] == "fallo"

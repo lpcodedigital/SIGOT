@@ -17,7 +17,7 @@
 - Verify: pytest.
 
 ## TASK-03 — Roles y permisos base
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (auth)
 - allowed_files: ["backend/apps/core/", "backend/tests/"]
 - Entregable: `IsAdmin/IsEditor/IsViewer` en `core/permissions.py`; logins
