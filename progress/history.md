@@ -946,3 +946,40 @@
 - Estado: TASK-02 COMPLETED; siguiente TASK-03 (archivar, eliminar y
   reasignar), `gate: humano`. `current-task.json` queda en IDLE (arranque en
   frío); puede iniciarse con `/start-task`.
+
+## 2026-12-04 — 04-prensa-directorio TASK-03 (Trabajador)
+
+- Entregable: acciones de archivar (`POST medios/{id}/archivar`),
+  desarchivar (reversible), archivar en bloque
+  (`POST medios/archivar-multiple`, `ids`, máx 20, transaccional) y eliminar
+  definitivo (`DELETE medios/{id}`: solo Admin, exige archivado previo +
+  `folio_confirmacion`, cascada a contactos/cuentas y registra `audit_log`
+  `eliminar`). Reasignación en bloque
+  (`POST /api/v1/prensa/reasignar-responsable`, solo Admin, una transacción)
+  y servicio `prensa.services.tiene_obligaciones_abiertas(medio) -> False`
+  con interfaz estable para 05; archivar/eliminar quedan bloqueados si hay
+  obligaciones.
+- Verify: `scripts/verify.sh` verde — ruff (88 archivos); pytest 88 passed
+  (+8 nuevos de CA-04/CA-05/CA-06); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; paso 6 "Cobertura RLS: 15 tablas de negocio con org_isolation +
+  FORCE".
+- Archivos: `backend/apps/prensa/services.py` (nuevo),
+  `backend/apps/prensa/views.py`, `backend/apps/prensa/urls.py`,
+  `backend/tests/test_prensa_acciones.py` (nuevo); bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/04-prensa-directorio/task.md`. Todos ⊆ allowed_files
+  (`backend/apps/prensa/`, `backend/tests/`, `backend/config/`).
+- Desviaciones: ninguna. Nota: `HistorialPostura` conserva su protección
+  append-only; la cascada de borrado la ejecuta el trigger de integridad y no
+  requiere el privilegio revocado a `sigot_app`.
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-03)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-03 (archivar, eliminar y
+  reasignar). Se marca COMPLETED.
+- Verify: re-verify completo en verde al aprobar (`scripts/verify.sh`) — ruff,
+  88 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en 15
+  tablas con org_isolation + FORCE.
+- Estado: TASK-03 COMPLETED; siguiente TASK-04 (frontend Refine del
+  directorio), `gate: auto`. `current-task.json` queda en IDLE (arranque en
+  frío); puede iniciarse con `/start-task`.
