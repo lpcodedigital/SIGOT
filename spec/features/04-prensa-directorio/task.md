@@ -70,7 +70,7 @@
 - Verify: pytest (el seed corre contra la BD de test sin error) + CA-08.
 
 ## TASK-06 — Auditoría de cierre (Revisor, solo lectura)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04; hallazgo CA-07 aceptado como no bloqueante)
 - Gate: humano (cierre de feature)
 - allowed_files: []
 - Entregable: verify completo; diff acotado; cero deps/config no autorizados;
