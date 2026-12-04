@@ -42,7 +42,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 - Verify: pytest.
 
 ## TASK-04 — Contexto de tenant + Manager (falla cerrada)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (seguridad)
 - allowed_files: ["backend/apps/core/", "backend/config/", "backend/tests/"]
 - Entregable: `ATOMIC_REQUESTS`; `TenantAPIView` con `SET LOCAL` post-auth;

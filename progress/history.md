@@ -412,3 +412,34 @@
   con el detalle de robustez del lock por organización. Se marca COMPLETED.
 - Estado: TASK-03 COMPLETED; siguiente TASK-04 (contexto de tenant + Manager,
   falla cerrada), `gate: humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-04 (Trabajador)
+
+- Entregable: `ATOMIC_REQUESTS = True` en la conexión por defecto; `TenantAPIView`
+  (base DRF) que tras autenticar emite `SET LOCAL app.current_org_id` y fija el
+  tenant en un thread-local (vista de negocio sin organización → 403; catálogos
+  compartidos con `requires_tenant = False`); `OrganizationManager` (defensa en
+  profundidad) asignado como manager por defecto de `Organization` y heredado por
+  `UserManager`, filtrando por el tenant activo. Tests: request sin contexto →
+  cero filas; request autenticado → solo su org; sin auth → 403; manager y
+  `_default_manager` (el que usa el Admin) acotados por org.
+- Verify: `scripts/verify.sh` verde (BD+init idempotente, ruff, pytest 9 passed =
+  smoke + 3 de auditoría + 5 de tenancy, eslint+tsc, build 878.87 kB, deriva 44
+  deps); tests de la app aparte 6 passed; `makemigrations --check` sin cambios.
+- Archivos: `backend/apps/core/managers.py`, `backend/apps/core/views.py`,
+  `backend/apps/core/models.py`, `backend/config/settings/base.py`,
+  `backend/tests/test_tenancy.py`; bookkeeping `progress/current-task.json`,
+  `progress/history.md`, `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: ninguna de producto. Decisión de diseño: cuando no hay tenant en
+  el thread-local el manager no añade filtro y delega en RLS (garantía final,
+  falla cerrada); cuando hay tenant, además filtra. Se mantiene así para no
+  romper el camino de escritura de `audit.log` (TASK-03), que recibe la
+  organización explícita. Gate humano (seguridad) → `READY_FOR_REVIEW`.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-04)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-04 (contexto de tenant +
+  Manager, falla cerrada) con la decisión de diseño del manager (sin tenant en
+  thread-local delega en RLS; con tenant filtra). Se marca COMPLETED.
+- Estado: TASK-04 COMPLETED; siguiente TASK-05 (test de aislamiento + paso 6 de
+  verify), `gate: humano`. Puede iniciarse con `/start-task`.
