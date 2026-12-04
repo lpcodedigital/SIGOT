@@ -1,9 +1,12 @@
 # Tareas — 04-prensa-directorio
 
 ## TASK-01 — Modelos del directorio + catálogos propios
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (migraciones/DDL)
-- allowed_files: ["backend/apps/prensa/", "backend/tests/"]
+- allowed_files: ["backend/apps/prensa/", "backend/tests/", "backend/config/"]
+  (**Corrección 2026-12-04:** `backend/config/` añadido para registrar
+  `apps.prensa` en `INSTALLED_APPS`; **supersede** la lista original. Ver ISSUE
+  en history.md.)
 - Entregable: `Medio`, `FolioSeq`, `HistorialPostura` (append-only),
   `Contacto`, `CuentaBancaria`, `TipoMedio`, `Rubro` con migraciones y
   políticas RLS; REVOKE para historial; tests de modelo (folio único por

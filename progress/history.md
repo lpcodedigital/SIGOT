@@ -831,3 +831,60 @@
 - Desviaciones: ninguna.
 - Estado: lista para `/start-task` en sesión limpia de Trabajador. Gate humano
   (migraciones/DDL).
+
+## 2026-12-04 — ISSUE (04-prensa-directorio TASK-01)
+
+- **Hallazgo del Trabajador (2026-12-04):** `allowed_files` de TASK-01
+  (`["backend/apps/prensa/", "backend/tests/"]`) omitía `backend/config/`;
+  sin registrar `apps.prensa` en `INSTALLED_APPS` (`settings/base.py`) Django
+  no descubre modelos/migraciones y no puede correr pytest ni el paso 6 de
+  verify. Mismo patrón del ISSUE de 03-core-soporte TASK-03.
+- **Corrección del Orquestador (2026-12-04), autorizada por el Humano:** se
+  amplía `allowed_files` de TASK-01 a `["backend/apps/prensa/",
+  "backend/tests/", "backend/config/"]` en
+  `spec/features/04-prensa-directorio/task.md` (marcado como **supersede**) y
+  en `progress/current-task.json`. El gate se mantiene `humano`
+  (migraciones/DDL). La tarea sigue `IN_PROGRESS`; el Trabajador puede
+  reanudar.
+- **Mejora de proceso propuesta (anotar al cierre de la feature):** al
+  escribir tareas de tipo "crear nueva app Django", el checklist del
+  Orquestador debe incluir siempre `backend/config/` en `allowed_files`
+  (segundo ISSUE idéntico: 03-core-soporte TASK-03 y este).
+
+## 2026-12-04 — 04-prensa-directorio TASK-01 (Trabajador)
+
+- Entregable: app `prensa` con `Medio`, `FolioSeq` (correlativo con
+  `SELECT ... FOR UPDATE`), `HistorialPostura` (append-only), `Contacto`,
+  `CuentaBancaria` (CLABE/tarjeta con `EncryptedTextField` y `clabe_last4`) y
+  catálogos propios `TipoMedio` (5 valores por defecto precargables) y
+  `Rubro`; migración `0001_initial` con `org_isolation` (ENABLE + FORCE) en
+  las 7 tablas y REVOKE de UPDATE/DELETE sobre `prensa_historialpostura`;
+  tests de folio único por org, correlativo independiente por org e historial
+  append-only.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (80
+  archivos); pytest 76 passed (4 nuevos); eslint+tsc; build (944.73 kB); 44
+  deps sin deriva; paso 6 "Cobertura RLS: 15 tablas de negocio con
+  org_isolation + FORCE". `makemigrations --check` → "No changes detected".
+- Archivos: `backend/apps/prensa/` (`__init__`, `apps`, `models`,
+  `migrations/0001_initial`), `backend/tests/test_prensa_models.py`,
+  `backend/config/settings/base.py` (INSTALLED_APPS). Todos ⊆ allowed_files
+  ampliados. Bookkeeping: `progress/current-task.json`, `progress/history.md`,
+  `spec/features/04-prensa-directorio/task.md`.
+- Desviaciones: ninguna autorizada. Nota de implementación: `HistorialPostura`,
+  `Contacto` y `CuentaBancaria` llevan `organization` explícita (además del FK
+  a `Medio`) para que el paso 6 de verify les exija `org_isolation`, siguiendo
+  el patrón de `apps.genericos`; `rubro` se dejó nullable y `dia_pago` con
+  validadores 1–31 según el plan. Gate humano (migraciones/DDL) →
+  `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-01)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-01 (modelos del
+  directorio + catálogos propios, RLS y REVOKE de historial). Se marca
+  COMPLETED.
+- Verify: re-verify completo en verde al aprobar (`scripts/verify.sh`) — ruff,
+  76 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en 15
+  tablas con org_isolation + FORCE.
+- Estado: TASK-01 COMPLETED; siguiente TASK-02 (API del directorio + validación
+  CLABE), `gate: humano`. `current-task.json` queda en IDLE (arranque en frío);
+  puede iniciarse con `/start-task`.

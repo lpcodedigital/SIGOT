@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.catalogos",
     "apps.genericos",
+    "apps.prensa",
 ]
 
 MIDDLEWARE = [
