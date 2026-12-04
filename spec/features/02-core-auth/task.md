@@ -1,7 +1,7 @@
 # Tareas — 02-core-auth
 
 ## TASK-01 — Endpoints JWT con cookie HttpOnly
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (auth)
 - allowed_files: ["backend/apps/core/", "backend/config/", "backend/tests/"]
 - Entregable: login/refresh/logout/me según contratos del plan; rotación con
@@ -9,7 +9,7 @@
 - Verify: pytest (incluye tests de rotación y revocación).
 
 ## TASK-02 — Invitación por comando + registro
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (auth)
 - allowed_files: ["backend/apps/core/", "backend/tests/"]
 - Entregable: modelo `Invitation` (token hasheado, un solo uso, 72 h),
@@ -17,7 +17,7 @@
 - Verify: pytest.
 
 ## TASK-03 — Roles y permisos base
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (auth)
 - allowed_files: ["backend/apps/core/", "backend/tests/"]
 - Entregable: `IsAdmin/IsEditor/IsViewer` en `core/permissions.py`; logins
@@ -25,7 +25,7 @@
 - Verify: pytest.
 
 ## TASK-04 — Frontend: login + authProvider + registro
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (gate auto aprobado por el Humano 2026-12-04)
 - Gate: auto
 - allowed_files: ["frontend/src/"]
 - Entregable: página login (MUI), authProvider de Refine, guard de rutas,
@@ -33,7 +33,7 @@
 - Verify: eslint, tsc, build.
 
 ## TASK-05 — Auditoría de cierre (Revisor, solo lectura)
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
 - Gate: humano (cierre de feature)
 - allowed_files: []
 - Entregable: verify completo; diff acotado; cero deps/config no autorizados;

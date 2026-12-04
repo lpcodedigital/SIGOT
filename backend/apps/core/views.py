@@ -1,19 +1,9 @@
 """Base DRF views for the core domain."""
 
-from django.db import connection
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.views import APIView
 
-from apps.core.managers import clear_current_org, set_current_org
-
-
-def set_org_context(org_id) -> None:
-    """Issue ``SET LOCAL app.current_org_id`` for the current transaction."""
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT set_config('app.current_org_id', %s, true)",
-            [str(org_id)],
-        )
+from apps.core.managers import clear_current_org, set_current_org, set_org_context
 
 
 class TenantAPIView(APIView):

@@ -523,3 +523,131 @@
 - Desviaciones: ninguna.
 - Estado: `current-task.json` apuntado a 02-core-auth TASK-01 (gate humano,
   auth). Lista para `/start-task` en sesión limpia de Trabajador.
+
+## 2026-12-04 — ISSUE (02-core-auth TASK-01)
+- Hallazgo: el Trabajador implementó una migración/RLS no descrita en plan.md
+  (política `user_auth_lookup` + claim `org_id` en los tokens) **antes** de
+  reportarla. El orden correcto era `/log-issue` primero y esperar la decisión
+  del Humano. Lo reportó transparentemente al entregar en READY_FOR_REVIEW.
+- Impacto: deuda de proceso (no bloquea la tarea; la solución técnica es
+  sólida, fail-closed y verify está verde).
+- Propuesta: recordatorio de proceso — ante un vacío de spec, `/log-issue`
+  antes de implementar. La solución técnica quedó aprobada y asentada con
+  fecha en plan.md (2026-12-04, decisión del Humano con **supersede**).
+- Estado: **resuelto** — decisión del Humano asentada en plan.md el
+  2026-12-04; se cierra con la tarea.
+
+## 2026-12-04 — 02-core-auth TASK-01 (Trabajador)
+- Entregable: endpoints `POST /api/v1/auth/login`, `/refresh`, `/logout` y
+  `GET /api/v1/auth/me` según contratos del plan; access en body, refresh en
+  cookie HttpOnly/Secure/SameSite=Lax `Path=/api/v1/auth`; rotación con
+  blacklist en BD (simplejwt 5.5.1, access 15 min / refresh 7 días); tests de
+  CA-01 (rotación + reuso→401) y CA-02 (logout revoca server-side).
+- Verify: scripts/verify.sh completo en verde — ruff, 26 pytest, eslint+tsc,
+  build, 44 deps sin deriva, RLS 3 tablas con org_isolation + FORCE.
+- Archivos: backend/config/settings/base.py, backend/config/urls.py,
+  backend/apps/core/{auth_views,authentication,urls,managers,views}.py,
+  backend/apps/core/migrations/0004_user_auth_lookup_policy.py,
+  backend/tests/test_auth.py. Todos ⊆ allowed_files.
+- Desviaciones: política RLS `user_auth_lookup` + claim `org_id` no descritos
+  en plan.md original → **autorizados por el Humano el 2026-12-04** y
+  asentados en plan.md con **supersede**; ISSUE de proceso registrado y
+  resuelto en la entrada anterior.
+
+## 2026-12-04 — 02-core-auth TASK-02 (Trabajador)
+- Entregable: modelo `Invitation` (token SHA-256, un solo uso, 72 h; `role`,
+  `expires_at`, `used_at`, `created_by`), comando `create_invitation`
+  (`--org --email --role`, resuelve la org bajo RLS e imprime el token una
+  sola vez) y `POST /api/v1/auth/register` que valida hash/caducidad/uso único
+  y crea el usuario activo en la org de la invitación; tests de CA-04.
+- Verify: scripts/verify.sh completo en verde — ruff, 31 pytest, eslint+tsc,
+  build, 44 deps sin deriva, RLS 4 tablas con org_isolation + FORCE.
+- Archivos: backend/apps/core/{models,invitations,auth_views,urls}.py,
+  backend/apps/core/management/commands/create_invitation.py,
+  backend/apps/core/migrations/0005_invitation.py,
+  backend/tests/test_invitations.py. Todos ⊆ allowed_files.
+- Desviaciones: política RLS `invitation_org_lookup` (lookup acotado por slug,
+  fail-closed vía `app.invitation_org_slug`) no descrita en plan.md original →
+  **autorizada por el Humano el 2026-12-04**. `invitation_token_lookup` sigue
+  el patrón ya aprobado de `user_auth_lookup`.
+- **Aprobación del Humano (2026-12-04):** aprueba TASK-02 y la política
+  `invitation_org_lookup`. TASK-02 pasa a COMPLETED. Siguiente: TASK-03
+  (gate humano).
+
+## 2026-12-04 — 02-core-auth TASK-03 (Trabajador)
+- Entregable: permisos base `IsAdmin`/`IsEditor`/`IsViewer` en
+  `core/permissions.py` (visor = solo lectura vía `SAFE_METHODS`, CA-03); el
+  login escribe cada intento (éxito/fallo) en `audit_log` con usuario, IP,
+  user-agent y resultado (CA-05).
+- Verify: `scripts/verify.sh` completo en verde — ruff, 49 pytest (incluye
+  tests de CA-03 y CA-05), eslint+tsc, build, 44 deps sin deriva, RLS 4 tablas
+  con org_isolation + FORCE.
+- Archivos: backend/apps/core/permissions.py,
+  backend/apps/core/auth_views.py, backend/tests/test_permissions.py,
+  backend/tests/test_auth.py. Todos ⊆ allowed_files.
+- Desviaciones: un login con email desconocido no se audita porque no existe
+  organización a la que atribuir la fila (`audit_log` es por tenant y RLS
+  falla cerrado); los fallos con email existente sí se auditan. Pendiente de
+  aprobación del Humano (gate humano). Siguiente: TASK-04 (gate auto).
+
+## 2026-12-04 — Decisión del Humano sobre desviación de TASK-03 (Orquestador)
+- Decisión: el Humano **acepta la desviación** (Opción A): no se auditan
+  logins con email desconocido; auditarlo exigiría relajar el aislamiento
+  RLS de `audit_log`, lo cual se rechaza.
+- Acción del Orquestador: CA-05 de `spec/features/02-core-auth/spec.md`
+  actualizado con matiz fechado y marca **supersede** (2026-12-04).
+- Estado: TASK-03 queda con visto bueno del Humano; el checkbox de COMPLETED
+  y el avance de `current-task.json` los ejecuta el Trabajador vía
+  `/close-task` (no el Orquestador). Siguiente: TASK-04 (gate auto).
+
+## 2026-12-04 — 02-core-auth TASK-04 (Trabajador)
+- Entregable: página de login (MUI) y de registro por invitación
+  (`/register?token=`), `authProvider` de Refine (login/logout/check/
+  getIdentity/register) con access token en `localStorage` y header Bearer,
+  cookie de refresh manejada con `withCredentials`, y guard de rutas con
+  `Authenticated` protegiendo `/health`. El proxy de Vite a `/api` ya existía.
+- Verify: `scripts/verify.sh` completo en verde — ruff, 49 pytest, eslint+tsc,
+  build, 44 deps sin deriva, RLS 4 tablas con org_isolation + FORCE.
+- Archivos: frontend/src/App.tsx, frontend/src/lib/api.ts,
+  frontend/src/lib/tokenStore.ts, frontend/src/authProvider.ts,
+  frontend/src/pages/Login.tsx, frontend/src/pages/Register.tsx.
+  Todos ⊆ allowed_files.
+- Desviaciones: ninguna.
+- **Aprobación del Humano (2026-12-04):** gate auto aprobado; TASK-04 pasa a
+  COMPLETED. Siguiente: TASK-05 (auditoría de cierre, gate humano).
+
+## 2026-12-04 — 02-core-auth TASK-05 (Revisor, solo lectura)
+
+- Entregable: auditoría de cierre de la feature. Verify completo en verde:
+  BD+init idempotente, ruff (41 archivos), 49 pytest, eslint+tsc, build
+  (944.73 kB), 44 deps sin deriva, RLS en 4 tablas con org_isolation + FORCE.
+- Diff acotado (`5369e74..HEAD`): 24 archivos de producto, todos ⊆ allowed_files
+  acumulados (`backend/apps/core/`, `backend/config/`, `backend/tests/`,
+  `frontend/src/`); sin cambios en infra, `.env`, lockfiles ni manifiestos de
+  deps. Bookkeeping en `spec/` y `progress/` es del Orquestador.
+- Checklist: CA-01 OK (login access+cookie HttpOnly/Secure/Lax, rotación con
+  blacklist, reuso→401); CA-02 OK (logout revoca server-side, replay→401);
+  CA-03 OK (IsViewer = SAFE_METHODS, visor→403 en POST/PUT/PATCH/DELETE);
+  CA-04 OK (token SHA-256, TTL 72 h, un solo uso, usado/expirado→400);
+  CA-05 OK (éxito y fallo en `audit_log`; email desconocido no audita por RLS,
+  matiz **supersede** aprobado 2026-12-04).
+- **Veredicto: VERDE.** Observaciones no bloqueantes: warning de chunk >500 kB
+  en build; `except A, B:` sin paréntesis (PEP 758, válido en Python 3.14
+  pineado).
+- **Aprobación del Humano (2026-12-04):** aprueba el veredicto; TASK-05 pasa a
+  COMPLETED.
+
+## 2026-12-04 — Cierre de feature 02-core-auth (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~40–50k (estimado, no instrumentado);
+  tiempo ~1 sesión intensa. Subtareas de corrección: 0 en código; 2 desviaciones
+  de planeación resueltas por decisión del Humano (TASK-01: política
+  `user_auth_lookup` + claim `org_id`; TASK-02: políticas de lookup de
+  invitación; ambas con **supersede** en `plan.md`) y 1 matiz de CA-05
+  (auditoría de email desconocido).
+- Mejora de proceso aplicada: auditoría de cierre en sesión aparte (Revisor solo
+  lectura) confirmando diff acotado a allowed_files acumulados, cero
+  deps/config no autorizados y checklist CA-01…CA-05; sin cambios de producto.
+- Estado: **feature 02-core-auth CERRADA** (auditoría verde + aprobación del
+  Humano 2026-12-04). Siguiente: 03-core-soporte (`plan.md` ya existe; el
+  Orquestador puede ratificarlo conforme a la ley 11, ya desbloqueada).
