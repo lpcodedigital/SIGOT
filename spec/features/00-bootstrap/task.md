@@ -62,7 +62,7 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
   no hay remoto; se anota en history.md).
 
 ## TASK-06 — Tarea de prueba de punta a punta + cierre de feature
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (cierre de feature)
 - allowed_files: ["backend/config/", "frontend/src/pages/"]
 - Entregable: una mejora mínima real (health devuelve `version` desde

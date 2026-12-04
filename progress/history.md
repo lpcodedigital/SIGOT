@@ -202,3 +202,82 @@
 - Estado: TASK-05 COMPLETED; siguiente TASK-06 (tarea de punta a punta + cierre
   de feature), `gate: humano (cierre de feature)`. Puede iniciarse con
   `/start-task`.
+
+## 2026-12-03 — ISSUE (00-bootstrap TASK-06)
+
+- Hallazgo: la "mejora mínima real" que TASK-06 describe como entregable
+  (health devuelve `version` desde settings y la página humo la muestra) ya
+  estaba implementada y committeada antes de iniciar la tarea: `version` vino
+  en TASK-02 (`backend/config/settings/base.py:25`,
+  `backend/config/views.py:21`) y su render en TASK-03
+  (`frontend/src/pages/Health.tsx:87`, ruta en `frontend/src/App.tsx:30`). El
+  smoke test ya valida `payload["version"]` (`backend/tests/test_smoke.py:14`).
+- Impacto: riesgo futuro / deuda de planeación — TASK-06 no puede aportar un
+  cambio de producto nuevo sin duplicar o desviarse del entregable escrito.
+- Propuesta: (a) el Orquestador reescriba el entregable de TASK-06 que
+  reemplace al ya cumplido (marcando `**supersede**`), o (b) se acepte la
+  implementación previa como cumplida y TASK-06 sirva solo como recorrido del
+  ciclo de punta a punta. Requiere decisión del Humano/Orquestador.
+- Estado: pendiente de decisión del Humano.
+
+## 2026-12-03 — 00-bootstrap TASK-06 (Trabajador)
+
+- Entregable: la mejora descrita (health devuelve `version` desde settings y la
+  página humo lo muestra) ya estaba presente desde TASK-02/03, por lo que en
+  TASK-06 no hubo código de producto nuevo que escribir; se verificó la
+  integración completa del ciclo. Desfase registrado como ISSUE arriba.
+- Verify: `scripts/verify.sh` verde — ruff OK; pytest 1 passed; eslint + tsc
+  OK; build OK (878.87 kB); deriva "Sin deriva: 44 dependencias directas".
+- Archivos: sin cambios de producto (`backend/config/`,
+  `frontend/src/pages/` intactos); bookkeeping `progress/current-task.json`,
+  `progress/history.md`, `spec/features/00-bootstrap/task.md`.
+- Desviaciones: TASK-06 no aportó cambio de producto (entregable ya cumplido
+  antes de la tarea); a la espera de decisión Humano/Orquestador vía ISSUE.
+  Gate humano (cierre de feature) → `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-03 — Aprobación del Humano (00-bootstrap TASK-06)
+
+- **Decisión del Humano (2026-12-03):** aprueba el cierre de TASK-06. Sobre el
+  ISSUE, ante la aprobación se resuelve por la opción no destructiva **(b)**: se
+  acepta la implementación previa (TASK-02/03) como cumplimiento del entregable
+  y TASK-06 vale como recorrido del ciclo de punta a punta; NO se reescribe el
+  spec ni se reintroduce trabajo duplicado.
+- Estado: TASK-06 apta para `COMPLETED` una vez emitido el veredicto del
+  Revisor.
+
+## 2026-12-03 — Auditoría de cierre 00-bootstrap (Revisor, solo lectura)
+
+- Verify completo: `scripts/verify.sh` verde en dos ejecuciones consecutivas
+  (BD+init idempotente, ruff, pytest 1 passed, eslint+tsc, build 878.87 kB,
+  deriva "44 dependencias directas coinciden").
+- Acotamiento del diff (feature vs scaffold `6b7f6a9`): todo el código de
+  producto cae en los `allowed_files` acumulados (backend/, frontend/, infra/,
+  pyproject.toml, uv.lock, .env.example, Makefile, scripts/verify.sh,
+  .github/workflows/). Cambios extra: `.opencode/command/{start,close}-task.md`
+  (arnés del Orquestador; no es código de producto ni deps/config) y
+  bookkeeping (`progress/`, `spec/features/00-bootstrap/task.md`).
+- Dependencias/config: cero deps fuera de `tech-stack.md` (paso 5 de verify);
+  sin secretos hardcodeados (plan §Backend respetado).
+- Checklist: CA-01 OK (compose dev + PostGIS, evidencia TASK-04); CA-02 OK
+  local (CI sin remoto/PR, documentado en TASK-05); CA-03 OK (Health.tsx
+  renderiza status/db/version, ruta en App.tsx); CA-04 OK (start/close-task
+  actualizan punteros + history append-only); CA-05 OK (TASK-06 recorrió
+  TODO→IN_PROGRESS→READY_FOR_REVIEW→COMPLETED con verify verde); CA-06 OK
+  (44 deps pineadas sin deriva).
+- **Veredicto: VERDE.** Observación no bloqueante: dos archivos de arnés
+  (`.opencode/command/*`) cambiaron fuera del código de producto; justificable
+  por el rol Orquestador, sin efecto en deps/config.
+
+## 2026-12-03 — Cierre de feature 00-bootstrap (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~20–30k (estimado, no instrumentado);
+  tiempo ~1 sesión de trabajo intensa; subtareas de corrección: 1 (TASK-04,
+  puerto 5433 por conflicto con PostgreSQL local, autorizado por el Humano);
+  1 ISSUE de planeación resuelto (TASK-06 entregable ya cumplido).
+- Mejora de proceso aplicada: puerta única `scripts/verify.sh` fail-fast
+  (compose+init+lint+test+build+deriva) y gate por riesgo con `READY_FOR_REVIEW`
+  para humano. Medición: verify corre 6 gates en un solo comando (~20–40 s con
+  contenedores en caliente), evitando chequeos manuales ad hoc.
+- Estado: **feature 00-bootstrap CERRADA** (auditoría verde + aprobación del
+  Humano). Siguiente: 01-core-tenancy (el Orquestador puede generar su `plan.md`
+  conforme a la ley 11, ya desbloqueada).
