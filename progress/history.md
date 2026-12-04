@@ -281,3 +281,245 @@
 - Estado: **feature 00-bootstrap CERRADA** (auditoría verde + aprobación del
   Humano). Siguiente: 01-core-tenancy (el Orquestador puede generar su `plan.md`
   conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-03 — ISSUE (01-core-tenancy TASK-01)
+
+- Hallazgo: `pyproject.toml` fija `testpaths = ["backend/tests"]`, por lo que
+  `scripts/verify.sh` (paso 2, `python -m pytest` sin argumentos) NO recoge los
+  tests de `backend/apps/core/tests/`; solo ejecuta el smoke test. Los 6 tests
+  de TASK-01 pasan al invocarlos explícitamente, pero quedan fuera de la puerta
+  única.
+- Impacto: riesgo futuro / deuda de arnés — los tests de modelo y la cobertura
+  RLS (`pg_policies`) de la feature no son validados por verify mientras vivan
+  bajo la app.
+- Propuesta: que el Orquestador ajuste la recolección (p. ej. cambiar
+  `testpaths` o que el paso pytest de `verify.sh` invoque `backend/tests` y
+  `backend/apps/core/tests`). Por instrucción del Humano NO se tocó TASK-05 ni
+  configuración; lo asume el Orquestador.
+- Estado: pendiente de decisión del Humano/Orquestador.
+
+## 2026-12-03 — 01-core-tenancy TASK-01 (Trabajador)
+
+- Entregable: app `core` (`apps.core`) con `Organization` (UUID, config JSONB
+  validada en `clean()` con claves `regla_cuadre`/`estado_parcial`, slug único,
+  timestamps) y `User` custom mínimo (`AbstractBaseUser` + `PermissionsMixin`,
+  email `USERNAME_FIELD`, FK `organization` PROTECT, roles admin/editor/visor);
+  `AUTH_USER_MODEL = "core.User"`; settings de TEST DB creada por
+  `sigot_migrate`; migración `0001_initial` con `ENABLE`+`FORCE ROW LEVEL
+  SECURITY` y política `org_isolation` en `core_organization` (por `id`) y
+  `core_user` (por `organization_id`); tests de modelo y de `pg_policies`.
+- Verify: `scripts/verify.sh` verde (ruff, pytest 1 passed, eslint+tsc, build
+  878.87 kB, deriva 44 deps). `makemigrations --check` sin cambios. Tests de la
+  app ejecutados aparte: 6 passed. (Hallazgo registrado como ISSUE: verify no
+  recoge `backend/apps/core/tests/` por `testpaths`.)
+- Archivos: `backend/apps/core/` (`__init__.py`, `apps.py`, `models.py`,
+  `migrations/__init__.py`, `migrations/0001_initial.py`, `tests/__init__.py`,
+  `tests/test_models.py`), `backend/config/settings/base.py`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: tests bajo `backend/apps/core/tests/` porque `backend/tests/`
+  no está en `allowed_files` de TASK-01; consecuencia registrada en el ISSUE.
+  Sin otras desviaciones. Gate humano (migraciones/DDL) →
+  `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-01)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-01 (modelos
+  `Organization`/`User` + políticas RLS). Se marca COMPLETED.
+- Estado: TASK-01 COMPLETED; siguiente TASK-02 (migración base de privilegios),
+  `gate: humano`. Puede iniciarse con `/start-task`. El ISSUE de recolección de
+  tests sigue pendiente para el Orquestador.
+
+## 2026-12-03 — ISSUE (01-core-tenancy TASK-02)
+
+- Hallazgo (reportado por el Trabajador): el entregable de TASK-02 exige un test
+  de privilegios de `sigot_app`, pero sus `allowed_files` solo cubren
+  `backend/apps/core/migrations/` y pytest aún no descubre tests fuera de
+  `backend/tests/` (el punto ciego que arregla TASK-05). El test no se puede
+  crear sin violar la ley 2. Es el segundo bloqueo del mismo tipo en la feature
+  (ver ISSUE de TASK-01: entregable que no cabe en `allowed_files`).
+- Impacto: bloqueo de cierre de TASK-02; deuda de proceso recurrente al
+  escribir tareas.
+- Desviación reportada (aprobada): la migración 0002 añade GRANTs explícitos
+  retroactivos sobre tablas/secuencias de 0001 (los `ALTER DEFAULT PRIVILEGES`
+  no aplican a objetos preexistentes); sin ellos `sigot_app` no tendría acceso.
+- **Decisión del Humano (2026-12-03):** (1) TASK-02 queda como migración-only;
+  el test de privilegios se TRASLADA a TASK-05, que ya toca `backend/tests/`
+  y corrige el descubrimiento de pytest. (2) Se aprueba la desviación de los
+  GRANTs retroactivos; `plan.md` queda actualizado con la nota. Mismo patrón
+  de resolución que el ISSUE de TASK-01 (consistencia).
+- Mejora de proceso candidata (ley 12): al escribir `task.md`, validar que cada
+  entregable tipo "test" tenga un `allowed_files` donde pytest realmente lo
+  descubra.
+- Estado: resuelto por decisión del Humano (2026-12-03); el Orquestador aplicó
+  los cambios en `task.md` (supersede de TASK-02, entregable ampliado de
+  TASK-05) y `plan.md`. TASK-02 sigue en READY_FOR_REVIEW a la espera de la
+  aprobación del Humano (gate humano, DDL/seguridad).
+
+## 2026-12-03 — 01-core-tenancy TASK-02 (Trabajador)
+
+- Entregable: `backend/apps/core/migrations/0002_default_privileges.py` —
+  `ALTER DEFAULT PRIVILEGES FOR ROLE sigot_migrate` (TABLES: SELECT/INSERT/
+  UPDATE/DELETE; SEQUENCES: USAGE/SELECT) hacia `sigot_app`, más GRANTs
+  explícitos retroactivos sobre tablas/secuencias existentes de 0001 (los
+  defaults no aplican a objetos preexistentes; aprobado por el Humano). El test
+  de privilegios se traslada a TASK-05 (decisión del Humano; ver ISSUE arriba).
+- Verify: `scripts/verify.sh` verde (BD+init idempotente, ruff, pytest 1 passed,
+  eslint+tsc, build 878.87 kB, deriva 44 deps). Migración aplicada a la BD dev
+  (`manage.py migrate` OK); verificación manual: `pg_default_acl` muestra
+  `sigot_app=arwd` en TABLES y `rU` en SEQUENCES; tabla nueva creada por
+  `sigot_migrate` → CRUD como `sigot_app` OK; tablas existentes sin contexto →
+  0 filas (falla cerrada) sin permission denied.
+- Archivos: `backend/apps/core/migrations/0002_default_privileges.py`;
+  bookkeeping `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: GRANTs retroactivos sobre objetos de 0001 (autorizado por el
+  Humano 2026-12-03; registrado en `plan.md`). Gate humano (DDL/seguridad).
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-02)
+
+- **Decisión del Humano (2026-12-03):** aprueba y da por COMPLETED TASK-02
+  (migración base de privilegios), con la desviación de los GRANTs retroactivos
+  y el test trasladado a TASK-05 ya aprobados.
+- Estado: TASK-02 COMPLETED; siguiente TASK-03 (audit_log append-only),
+  `gate: humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-03 (Trabajador)
+
+- Entregable: modelo `AuditLog` append-only (`db_table=core_audit_log`) con hash
+  encadenado `sha256(prev_hash + contenido canónico)`, API interna
+  `apps.core.audit.log()` como único punto de escritura (lock por organización +
+  `SELECT ... FOR UPDATE` de la última fila para mantener la cadena bajo
+  concurrencia), migración `0003_auditlog` con RLS `org_isolation` y `REVOKE
+  UPDATE, DELETE ... FROM sigot_app` posterior a los default privileges. Tests:
+  cadena de hash íntegra, UPDATE/DELETE denegados como `sigot_app`, y dos
+  inserciones concurrentes conservan la cadena.
+- Verify: `scripts/verify.sh` verde (BD+init idempotente, ruff, pytest 4 passed
+  = smoke + 3 de auditoría, eslint+tsc, build 878.87 kB, deriva 44 deps);
+  `makemigrations --check` sin cambios.
+- Archivos: `backend/apps/core/models.py`, `backend/apps/core/audit.py`,
+  `backend/apps/core/migrations/0003_auditlog.py`,
+  `backend/tests/test_audit_log.py`; bookkeeping `progress/current-task.json`,
+  `progress/history.md`, `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: detalle de robustez — además del lock de la última fila se
+  bloquea la fila de la organización para cubrir la carrera cuando aún no hay
+  filas (consistente con la mitigación del plan "secuencia por organización +
+  lock de fila al insertar"). Sin cambio de contrato ni de seguridad.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-03)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-03 (audit_log append-only)
+  con el detalle de robustez del lock por organización. Se marca COMPLETED.
+- Estado: TASK-03 COMPLETED; siguiente TASK-04 (contexto de tenant + Manager,
+  falla cerrada), `gate: humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-04 (Trabajador)
+
+- Entregable: `ATOMIC_REQUESTS = True` en la conexión por defecto; `TenantAPIView`
+  (base DRF) que tras autenticar emite `SET LOCAL app.current_org_id` y fija el
+  tenant en un thread-local (vista de negocio sin organización → 403; catálogos
+  compartidos con `requires_tenant = False`); `OrganizationManager` (defensa en
+  profundidad) asignado como manager por defecto de `Organization` y heredado por
+  `UserManager`, filtrando por el tenant activo. Tests: request sin contexto →
+  cero filas; request autenticado → solo su org; sin auth → 403; manager y
+  `_default_manager` (el que usa el Admin) acotados por org.
+- Verify: `scripts/verify.sh` verde (BD+init idempotente, ruff, pytest 9 passed =
+  smoke + 3 de auditoría + 5 de tenancy, eslint+tsc, build 878.87 kB, deriva 44
+  deps); tests de la app aparte 6 passed; `makemigrations --check` sin cambios.
+- Archivos: `backend/apps/core/managers.py`, `backend/apps/core/views.py`,
+  `backend/apps/core/models.py`, `backend/config/settings/base.py`,
+  `backend/tests/test_tenancy.py`; bookkeeping `progress/current-task.json`,
+  `progress/history.md`, `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: ninguna de producto. Decisión de diseño: cuando no hay tenant en
+  el thread-local el manager no añade filtro y delega en RLS (garantía final,
+  falla cerrada); cuando hay tenant, además filtra. Se mantiene así para no
+  romper el camino de escritura de `audit.log` (TASK-03), que recibe la
+  organización explícita. Gate humano (seguridad) → `READY_FOR_REVIEW`.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-04)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-04 (contexto de tenant +
+  Manager, falla cerrada) con la decisión de diseño del manager (sin tenant en
+  thread-local delega en RLS; con tenant filtra). Se marca COMPLETED.
+- Estado: TASK-04 COMPLETED; siguiente TASK-05 (test de aislamiento + paso 6 de
+  verify), `gate: humano`. Puede iniciarse con `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-05 (Trabajador)
+
+- Entregable: `pyproject.toml` con `testpaths = ["backend"]` (pytest ahora
+  descubre `backend/apps/*/tests/`, cerrando el ISSUE de TASK-01);
+  `backend/tests/test_rls_isolation.py` (CA-01 con `django_db(transaction=True)`
+  y conexión como `sigot_app`: org A ve sus filas, org B no ve las de A, sin
+  contexto → cero filas, e insert cruzado A→B rechazado por `WITH CHECK`);
+  `backend/tests/test_default_privileges.py` (movido de TASK-02: GRANTs
+  retroactivos de 0001 y `ALTER DEFAULT PRIVILEGES` sobre tabla nueva creada
+  por `sigot_migrate`); paso 6/6 de `scripts/verify.sh` (migra la BD dev y
+  exige `org_isolation` + `ENABLE` + `FORCE` RLS en toda tabla con
+  `organization_id` y en `core_organization`, vía `pg_policies`/`pg_class`).
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff OK; pytest 19
+  passed (smoke + auditoría + tenancy + 6 de la app + 2 RLS + 2 privilegios);
+  eslint+tsc OK; build OK (878.87 kB); deriva 44 deps; paso 6 "Cobertura RLS: 3
+  tablas de negocio con org_isolation + FORCE".
+- Archivos: `pyproject.toml`, `scripts/verify.sh`,
+  `backend/tests/test_rls_isolation.py`, `backend/tests/test_default_privileges.py`;
+  bookkeeping `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: ninguna de producto. Nota de diseño: el paso 6 ejecuta
+  `migrate` (rol `sigot_migrate`) dentro de verify para que la comprobación de
+  `pg_policies` funcione también con un volumen nuevo/CI; no cambia el contrato
+  del plan (query a `pg_policies`). Gate humano (seguridad) →
+  `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-03 — Aprobación del Humano (01-core-tenancy TASK-05)
+
+- **Decisión del Humano (2026-12-03):** aprueba TASK-05 (test de aislamiento
+  CA-01 + `testpaths` ampliado + paso 6 de cobertura RLS + test de privilegios
+  movido desde TASK-02) con la nota de diseño de migrar la BD dev dentro del
+  paso 6. Se marca COMPLETED.
+- Estado: TASK-05 COMPLETED; siguiente TASK-06 (auditoría de cierre, Revisor en
+  sesión aparte), `gate: humano (cierre de feature)`. Puede iniciarse con
+  `/start-task`.
+
+## 2026-12-03 — 01-core-tenancy TASK-06 (Revisor)
+
+- Entregable: auditoría de cierre de solo lectura. Verify completo verde; diff
+  acotado (37e4151..HEAD) con todo el código de producto dentro de los
+  allowed_files acumulados de la feature; cero deps/config fuera de
+  `tech-stack.md`; checklist CA-01…CA-05 cumplido; `makemigrations --check` sin
+  drift.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (28 files);
+  pytest 19 passed; eslint+tsc OK; build 878.87 kB; deriva 44 deps sin deriva;
+  paso 6 "Cobertura RLS: 3 tablas de negocio con org_isolation + FORCE".
+- Archivos: ninguno de producto (auditoría de solo lectura); bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/01-core-tenancy/task.md`.
+- Desviaciones: ninguna. Observación no bloqueante: CA-02 se demuestra con
+  catálogo compartido (`requires_tenant=False`) para el caso cero filas; el
+  camino de vista de negocio sin auth se cubre con 403.
+- **Aprobación del Humano (2026-12-03):** aprueba el veredicto VERDE y el cierre
+  de la feature. TASK-06 pasa a COMPLETED.
+
+## 2026-12-03 — Cierre de feature 01-core-tenancy (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~35–45k (estimado, no instrumentado);
+  tiempo ~1 sesión intensa. Subtareas de corrección: 0 en código; 2 ISSUEs de
+  planeación resueltos por decisión del Humano (TASK-01: recolección de tests;
+  TASK-02: test de privilegios trasladado a TASK-05).
+- Mejora de proceso aplicada: **Revisor como sesión aparte** para la auditoría
+  de cierre (regla del roadmap); veredicto emitido sin tocar código de producto.
+  Medición: auditoría = 1 verify completo verde + diff acotado + checklist
+  CA-01…CA-05, sin cambios de producto.
+- Estado: **feature 01-core-tenancy CERRADA** (auditoría verde + aprobación del
+  Humano). Siguiente: 02-core-auth (el Orquestador puede generar su `plan.md`
+  conforme a la ley 11, ya desbloqueada).
+
+## 2026-12-04 — Apertura de 02-core-auth (Orquestador)
+- Entregable: plan de 02-core-auth **ratificado por el Humano (2026-12-04)**
+  tras cierre verde de 01-core-tenancy (ley 11). spec.md, plan.md y task.md
+  ya existían completos y coherentes con la constitución y tech-stack.md:
+  sin cambios, sin dependencias nuevas.
+- Verify: no aplica (sin cambios de producto; solo punteros).
+- Archivos: progress/current-task.json, progress/history.md.
+- Desviaciones: ninguna.
+- Estado: `current-task.json` apuntado a 02-core-auth TASK-01 (gate humano,
+  auth). Lista para `/start-task` en sesión limpia de Trabajador.
