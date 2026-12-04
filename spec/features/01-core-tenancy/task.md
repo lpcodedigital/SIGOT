@@ -4,7 +4,7 @@ Estados: TODO | IN_PROGRESS | READY_FOR_REVIEW | COMPLETED
 Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 
 ## TASK-01 — Modelos Organization y User mínimo
-- [ ] Estado: TODO
+- [x] Estado: COMPLETED
 - Gate: humano (migraciones/DDL)
 - allowed_files: ["backend/apps/core/", "backend/config/"]
 - Entregable: app `core` con `Organization` (config JSONB validada) y `User`
@@ -45,11 +45,19 @@ Reglas: el Trabajador solo toca `allowed_files`; gates según AGENTS.md ley 5.
 ## TASK-05 — Test de aislamiento + paso 6 de verify
 - [ ] Estado: TODO
 - Gate: humano (seguridad)
-- allowed_files: ["backend/tests/", "scripts/verify.sh"]
-- Entregable: `test_rls_isolation.py` con los tres controles de CA-01
-  (transactional_db, conexión como sigot_app); paso 6 de verify.sh
-  (cobertura RLS vía pg_policies).
-- Verify: verify.sh completo en verde, incluido el paso 6.
+- allowed_files: ["backend/tests/", "scripts/verify.sh", "pyproject.toml"]
+- Entregable: corregir el punto ciego de verify (hallazgo de TASK-01,
+  registrado en history.md): `testpaths` en `pyproject.toml` pasa de
+  `["backend/tests"]` a `["backend"]` para que pytest descubra también
+  `backend/apps/*/tests/`. Además: `test_rls_isolation.py` con los tres
+  controles de CA-01 (transactional_db, conexión como sigot_app); paso 6 de
+  verify.sh (cobertura RLS vía pg_policies).
+- Verify: verify.sh completo en verde, incluido el paso 6, corriendo todos
+  los tests del backend (apps + backend/tests/).
+- Nota de trazabilidad (2026-12-03): el Orquestador amplía los
+  `allowed_files` de esta tarea con `pyproject.toml` por decisión del Humano,
+  tras el hallazgo de proceso reportado por el Trabajador en TASK-01
+  (verify.sh no ejecutaba los tests de `backend/apps/core/`).
 
 ## TASK-06 — Auditoría de cierre (Revisor, solo lectura)
 - [ ] Estado: TODO
