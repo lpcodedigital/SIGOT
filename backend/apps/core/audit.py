@@ -69,12 +69,10 @@ def log(
         # to lock. RLS makes this a no-op raise when the context is missing.
         Organization.objects.select_for_update().get(pk=org_id)
 
-        last = (
-            AuditLog.objects.filter(organization_id=org_id)
-            .order_by("-id")
-            .select_for_update()
-            .first()
-        )
+        # No row lock here: the Organization mutex above already serializes
+        # insertions for this org, and the runtime role (sigot_app) has UPDATE
+        # revoked on this append-only table, so FOR UPDATE would be denied.
+        last = AuditLog.objects.filter(organization_id=org_id).order_by("-id").first()
         prev_hash = last.hash if last else GENESIS_HASH
 
         entry = AuditLog(

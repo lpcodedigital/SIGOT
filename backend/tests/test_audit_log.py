@@ -77,6 +77,44 @@ def test_hash_chain_is_integrity_preserving() -> None:
     assert len({entry.hash for entry in entries}) == 3
 
 
+@pytest.mark.django_db(transaction=True)
+def test_runtime_role_can_append_via_the_log_sql_pattern() -> None:
+    """audit.log() must work as ``sigot_app``: plain SELECT + INSERT only.
+
+    Regression test for the 2026-12-04 hotfix: ``SELECT ... FOR UPDATE`` on
+    ``core_audit_log`` is denied for the runtime role (UPDATE revoked,
+    append-only), so the read path must stay lock-free.
+    """
+    org = create_org("runtime-role")
+    with app_connection() as conn, conn.cursor() as cursor:
+        # autocommit: the context must live at session level, not transaction.
+        cursor.execute("SELECT set_config('app.current_org_id', %s, false)", [str(org.id)])
+
+        # FOR UPDATE remains denied (documents why audit.log() must not lock).
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            cursor.execute(
+                "SELECT id FROM core_audit_log WHERE organization_id = %s FOR UPDATE",
+                [str(org.id)],
+            )
+
+        # The exact pattern audit.log() relies on: unlocked read + insert.
+        cursor.execute(
+            "SELECT hash FROM core_audit_log WHERE organization_id = %s ORDER BY id DESC LIMIT 1",
+            [str(org.id)],
+        )
+        assert cursor.fetchone() is None
+        cursor.execute(
+            """
+            INSERT INTO core_audit_log
+                (accion, entidad, entity_id, payload, ip, created_at,
+                 prev_hash, hash, organization_id, user_id)
+            VALUES ('crear', 'documento', '', '{}', NULL, now(),
+                    %s, %s, %s, NULL)
+            """,
+            [audit.GENESIS_HASH, "0" * 64, str(org.id)],
+        )
+
+
 @pytest.mark.django_db
 def test_sigot_app_cannot_update_or_delete_audit_log() -> None:
     with app_connection() as conn, conn.cursor() as cursor:

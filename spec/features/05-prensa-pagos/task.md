@@ -4,10 +4,21 @@
 - [ ] Estado: TODO
 - Gate: humano (migraciones/DDL)
 - allowed_files: ["backend/apps/prensa/", "backend/tests/"]
+  (sin `backend/config/`: `apps.prensa` ya está en INSTALLED_APPS y
+  `/api/v1/prensa/` ya está montado desde 04 — ratificación 2026-12-04).
 - Entregable: `ObligacionPago`, `Pago` (con snapshot), `LineaPago`,
-  `PagoPeriodo`, `Evidencia`, `MotivoAnulacion`, `CorreccionPago` con
-  migraciones, políticas RLS, unique constraints y CHECKs del plan; tests de
-  modelo (constraints, snapshots).
+  `PagoPeriodo`, `Evidencia` (FK a `core.StoredFile` de 03), `FormaPago`
+  (catálogo propio por org), `MotivoAnulacion`, `CorreccionPago` y
+  `Notificacion` (usuario, texto, leída, created_at — la tabla mínima de
+  aviso en sistema que el plan §Anulación exige) con migraciones, políticas
+  RLS, unique constraints y CHECKs del plan; tests de modelo (constraints,
+  snapshots) **y tests de privilegios de runtime como `sigot_app`**
+  (patrón del hotfix 2026-12-04: verificar que el rol de runtime puede
+  leer/insertar lo que la app necesita).
+  (**Ratificación 2026-12-04:** se añaden `FormaPago` y `Notificacion` a la
+  lista — vacío detectado al ratificar, el plan los nombra pero la tarea no
+  los listaba — y los tests como `sigot_app`; **supersede** la lista original
+  de entregables.)
 - Verify: pytest + paso 6 (cobertura RLS).
 
 ## TASK-02 — Generación de obligaciones + estado calculado
