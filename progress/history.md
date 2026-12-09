@@ -1136,3 +1136,94 @@
 - Estado: **feature 04-prensa-directorio CERRADA** (aprobación del Humano
   2026-12-04). Siguiente: 05-prensa-pagos (desbloqueada por la ley 11; el
   Orquestador puede ratificar su `plan.md`).
+
+## 2026-12-04 — ISSUE (02-core-auth, hotfix): login roto en runtime por privilegios en `core_audit_log`
+
+- Origen: prueba manual del Humano del entorno dev completo (feature 04 cerrada).
+- Síntoma: `POST /api/v1/auth/login` responde 500; credenciales válidas.
+- Causa raíz: `apps/core/audit.py::log()` hace
+  `AuditLog.objects...select_for_update().first()`; `SELECT ... FOR UPDATE`
+  exige privilegio UPDATE, pero la migración `0003_auditlog.py` (append-only,
+  CA-02) hace `REVOKE UPDATE, DELETE ... FROM sigot_app`. El lock de AuditLog
+  es redundante: `Organization.objects.select_for_update()` ya es el mutex por
+  organización que serializa la cadena.
+- Por qué no lo detectó verify: pytest corre como `sigot_migrate`
+  (`DATABASE_URL_MIGRATE`), que tiene UPDATE; el rol de runtime `sigot_app`
+  nunca se ejercita en este camino. **Deuda de proceso registrada:** verify
+  debe incluir al menos un test de humo de autenticación ejecutado como
+  `sigot_app`.
+- Vía: formal. Se abre `02-core-auth` TASK-HOTFIX-01 (gate humano: auth).
+
+## 2026-12-04 — 02-core-auth TASK-HOTFIX-01 (Trabajador)
+
+- Entregable: eliminado el `select_for_update()` sobre `AuditLog` en
+  `audit.log()` (el mutex por organización sobre `Organization` ya serializa
+  la cadena; el lock era redundante e ilegal para `sigot_app`, que tiene
+  UPDATE revocado en la tabla append-only). Nuevo test de regresión
+  `test_runtime_role_can_append_via_the_log_sql_pattern`: ejecuta como
+  `sigot_app` el patrón SQL exacto de `audit.log()` (SELECT sin lock +
+  INSERT) y fija que `FOR UPDATE` sigue denegado.
+- Archivos: backend/apps/core/audit.py, backend/tests/test_audit_log.py.
+  Todos ⊆ allowed_files. Bookkeeping: progress/current-task.json,
+  progress/history.md, spec/features/02-core-auth/task.md.
+- Verify: OK al 3er intento (1.º ruff format; 2.º contexto RLS por autocommit
+  en el test nuevo; 3.º verde completo: ruff, 94 pytest, eslint+tsc, build,
+  44 deps sin deriva, RLS 15 tablas). Validación runtime: login real
+  `admin@demo.test` → HTTP 200 con JWT.
+- Desviaciones: ninguna. Gate `humano` (auth) → READY_FOR_REVIEW; se detiene
+  a la espera de aprobación del Humano.
+
+## 2026-12-04 — Aprobación del Humano (02-core-auth TASK-HOTFIX-01)
+
+- **Decisión del Humano (2026-12-04):** aprueba el hotfix tras validar el
+  acceso end-to-end (registro, login y directorio funcionando). TASK-HOTFIX-01
+  pasa a COMPLETED.
+- Puntero restaurado: `current-task.json` vuelve a `05-prensa-pagos` IDLE.
+
+## 2026-12-04 — ISSUE (proceso/DX): fricciones del arranque en frío del entorno dev
+
+- Origen: aprobado por el Humano 2026-12-04 tras la sesión de prueba manual del
+  entorno completo. Hallazgos detectados durante el aprovisionamiento de la
+  organización demo; ninguno bloqueante una vez conocida la ruta.
+- **DX-1 — Sin alta codificada de la primera organización.** No existe comando
+  ni documentación para crear el primer tenant; se resolvió por shell de
+  Django con `set_config('app.current_org_id', ...)` manual dentro de una
+  transacción (la FORCE RLS de `core_organization` lo exige). Candidato:
+  comando `create_organization` (o seed de arranque DEV) que encapsule ese
+  patrón.
+- **DX-2 — `seed_catalogos` solo corre como rol de migración.** `sigot_app`
+  tiene solo SELECT en catálogos (por diseño, 03-core-soporte), pero
+  `seed_prensa_demo` invoca `seed_catalogos` internamente y falla con
+  `permission denied` si se corre con el rol de runtime. Ruta actual:
+  `DATABASE_URL=$DATABASE_URL_MIGRATE python manage.py seed_catalogos` antes
+  del seed de prensa. Candidato: documentarlo en el comando/Makefile o
+  parametrizar el seed para usar la conexión de migración.
+- **DX-3 — El proxy de Vite no refleja cambios de config en caliente.** El
+  contenedor frontend quedó sirviendo una config vieja sin el proxy `/api`
+  (404 en `/api/v1/auth/register`) hasta `docker compose restart frontend`.
+  Candidato: nota en Makefile/docs (o healthcheck que valide el proxy).
+- **Deuda de proceso (ya anotada en el ISSUE del hotfix, se ratifica aquí):**
+  verify corre pytest como `sigot_migrate` y no ejercita el rol de runtime
+  `sigot_app`; el hotfix 2026-12-04 añadió un test con ese rol, pero falta una
+  puerta sistemática (p. ej. humo de autenticación como `sigot_app` en
+  verify.sh).
+- Estado: registrados; a la espera de priorización del Humano (no hay tarea
+  activa; `current-task.json` sigue en 05-prensa-pagos IDLE).
+
+## 2026-12-04 — Ratificación del plan de 05-prensa-pagos (Orquestador)
+
+- Ley 11: desbloqueada (04 cerrada con auditoría verde + aprobación del
+  Humano). Plan y tareas revisados contra los aprendizajes de 04 y del hotfix.
+- Ajustes aplicados a `task.md` (marcados con **supersede** en TASK-01):
+  (1) vacío de planeación — el plan §Anulación exige "tabla de notificaciones
+  mínima" y `LineaPago` referencia `forma_pago` (catálogo propio), pero
+  TASK-01 no listaba `Notificacion` ni `FormaPago`; se añaden;
+  (2) se aclara que `backend/config/` NO hace falta (app ya registrada y
+  montada en 04);
+  (3) **mejora de proceso de la feature (ley 12):** tests de privilegios de
+  runtime como `sigot_app` en TASK-01 (patrón del hotfix 2026-12-04), para que
+  verify deje de enmascarar errores de privilegios del rol de runtime.
+- Verificado: `StoredFile` (03-core-soporte) existe para `Evidencia`;
+  `tiene_obligaciones_abiertas` (stub de 04) se implementa en TASK-02.
+- Estado: plan RATIFICADO. `current-task.json` sigue IDLE; TASK-01 lista para
+  `/start-task` (gate humano: migraciones/DDL).
