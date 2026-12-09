@@ -40,6 +40,19 @@
   checklist CA-01…CA-05; veredicto.
 - Verify: veredicto del Revisor + aprobación del Humano.
 
+## TASK-HOTFIX-01 — Login roto en runtime por `select_for_update` en `core_audit_log`
+- [x] Estado: COMPLETED (aprobada por el Humano 2026-12-04)
+- Gate: humano (auth)
+- allowed_files: ["backend/apps/core/audit.py", "backend/tests/"]
+- Contexto: ISSUE 2026-12-04 en history.md. `audit.log()` usa
+  `select_for_update()` sobre `AuditLog`, pero `sigot_app` tiene UPDATE
+  revocado (append-only, CA-02) → login 500 en runtime. El lock es redundante:
+  el `select_for_update` sobre `Organization` ya serializa la cadena por org.
+- Entregable: quitar el lock sobre `AuditLog` (conservar el mutex de
+  `Organization`); test que `log()` funciona sin privilegio UPDATE (p. ej.
+  revoke temporal o documentación del camino de runtime).
+- Verify: pytest.
+
 ## Cierre de fase
 
 - Métricas en history.md. Siguiente: 03-core-soporte.

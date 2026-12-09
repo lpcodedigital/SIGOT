@@ -1,10 +1,10 @@
 {
   "proyecto": "SIGOT",
-  "feature_activa": "04-prensa-directorio",
-  "tarea_activa": "TASK-01",
-  "estado": "TODO",
-  "spec": "spec/features/04-prensa-directorio/spec.md",
-  "plan": "spec/features/04-prensa-directorio/plan.md",
-  "task": "spec/features/04-prensa-directorio/task.md",
-  "allowed_files": ["backend/apps/prensa/", "backend/tests/"]
+  "feature_activa": "05-prensa-pagos",
+  "tarea_activa": null,
+  "estado": "IDLE",
+  "spec": "spec/features/05-prensa-pagos/spec.md",
+  "plan": "spec/features/05-prensa-pagos/plan.md",
+  "task": "spec/features/05-prensa-pagos/task.md",
+  "allowed_files": []
 }

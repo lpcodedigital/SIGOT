@@ -831,3 +831,399 @@
 - Desviaciones: ninguna.
 - Estado: lista para `/start-task` en sesión limpia de Trabajador. Gate humano
   (migraciones/DDL).
+
+## 2026-12-04 — ISSUE (04-prensa-directorio TASK-01)
+
+- **Hallazgo del Trabajador (2026-12-04):** `allowed_files` de TASK-01
+  (`["backend/apps/prensa/", "backend/tests/"]`) omitía `backend/config/`;
+  sin registrar `apps.prensa` en `INSTALLED_APPS` (`settings/base.py`) Django
+  no descubre modelos/migraciones y no puede correr pytest ni el paso 6 de
+  verify. Mismo patrón del ISSUE de 03-core-soporte TASK-03.
+- **Corrección del Orquestador (2026-12-04), autorizada por el Humano:** se
+  amplía `allowed_files` de TASK-01 a `["backend/apps/prensa/",
+  "backend/tests/", "backend/config/"]` en
+  `spec/features/04-prensa-directorio/task.md` (marcado como **supersede**) y
+  en `progress/current-task.json`. El gate se mantiene `humano`
+  (migraciones/DDL). La tarea sigue `IN_PROGRESS`; el Trabajador puede
+  reanudar.
+- **Mejora de proceso propuesta (anotar al cierre de la feature):** al
+  escribir tareas de tipo "crear nueva app Django", el checklist del
+  Orquestador debe incluir siempre `backend/config/` en `allowed_files`
+  (segundo ISSUE idéntico: 03-core-soporte TASK-03 y este).
+
+## 2026-12-04 — 04-prensa-directorio TASK-01 (Trabajador)
+
+- Entregable: app `prensa` con `Medio`, `FolioSeq` (correlativo con
+  `SELECT ... FOR UPDATE`), `HistorialPostura` (append-only), `Contacto`,
+  `CuentaBancaria` (CLABE/tarjeta con `EncryptedTextField` y `clabe_last4`) y
+  catálogos propios `TipoMedio` (5 valores por defecto precargables) y
+  `Rubro`; migración `0001_initial` con `org_isolation` (ENABLE + FORCE) en
+  las 7 tablas y REVOKE de UPDATE/DELETE sobre `prensa_historialpostura`;
+  tests de folio único por org, correlativo independiente por org e historial
+  append-only.
+- Verify: `scripts/verify.sh` verde — BD+init idempotente; ruff (80
+  archivos); pytest 76 passed (4 nuevos); eslint+tsc; build (944.73 kB); 44
+  deps sin deriva; paso 6 "Cobertura RLS: 15 tablas de negocio con
+  org_isolation + FORCE". `makemigrations --check` → "No changes detected".
+- Archivos: `backend/apps/prensa/` (`__init__`, `apps`, `models`,
+  `migrations/0001_initial`), `backend/tests/test_prensa_models.py`,
+  `backend/config/settings/base.py` (INSTALLED_APPS). Todos ⊆ allowed_files
+  ampliados. Bookkeeping: `progress/current-task.json`, `progress/history.md`,
+  `spec/features/04-prensa-directorio/task.md`.
+- Desviaciones: ninguna autorizada. Nota de implementación: `HistorialPostura`,
+  `Contacto` y `CuentaBancaria` llevan `organization` explícita (además del FK
+  a `Medio`) para que el paso 6 de verify les exija `org_isolation`, siguiendo
+  el patrón de `apps.genericos`; `rubro` se dejó nullable y `dia_pago` con
+  validadores 1–31 según el plan. Gate humano (migraciones/DDL) →
+  `READY_FOR_REVIEW`; no se marca COMPLETED.
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-01)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-01 (modelos del
+  directorio + catálogos propios, RLS y REVOKE de historial). Se marca
+  COMPLETED.
+- Verify: re-verify completo en verde al aprobar (`scripts/verify.sh`) — ruff,
+  76 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en 15
+  tablas con org_isolation + FORCE.
+- Estado: TASK-01 COMPLETED; siguiente TASK-02 (API del directorio + validación
+  CLABE), `gate: humano`. `current-task.json` queda en IDLE (arranque en frío);
+  puede iniciarse con `/start-task`.
+
+## 2026-12-04 — ISSUE (04-prensa-directorio TASK-02)
+
+- **Hallazgo del Trabajador (2026-12-04):** `allowed_files` de TASK-02
+  (`["backend/apps/prensa/", "backend/tests/"]`) omitía `backend/config/`;
+  sin montar `/api/v1/prensa/` en `config/urls.py` los endpoints no existen
+  fuera de tests. Mismo patrón recurrente: 03-core-soporte TASK-03,
+  04-prensa-directorio TASK-01 y ahora TASK-02.
+- **Corrección del Orquestador (2026-12-04), autorizada por el Humano:** se
+  amplía `allowed_files` de TASK-02 a `["backend/apps/prensa/",
+  "backend/tests/", "backend/config/"]` en
+  `spec/features/04-prensa-directorio/task.md` (marcado como **supersede**) y
+  en `progress/current-task.json`. Se aplica la misma corrección preventiva a
+  TASK-03 (hereda el patrón de acciones sobre la API). El gate se mantiene
+  `humano` (lógica de negocio). La tarea sigue `IN_PROGRESS`; el Trabajador
+  puede reanudar con `/start-task`.
+- **Mejora de proceso (tercera ocurrencia, candidata firme para ley 12):** al
+  escribir cualquier tarea cuyo entregable sea API/endpoints de una app, el
+  checklist del Orquestador debe incluir `backend/config/` en `allowed_files`
+  por defecto (montaje de rutas), no solo al crear la app.
+
+## 2026-12-04 — 04-prensa-directorio TASK-02 (Trabajador)
+
+- Entregable: API `/api/v1/prensa/` con viewsets/serializers de medios,
+  `TipoMedio` y `Rubro`; filtros (folio, nombre, tipo, rubro, estatus, postura,
+  responsable, municipio, archivado) y paginación estándar; folio asignado en
+  create con `FolioSeq` bloqueado por org; acción `postura` que anexa a
+  `HistorialPostura` (rechaza repetir la misma) y consulta
+  `historial-postura`; cuentas anidadas `medios/{id}/cuentas/` con CLABE de 18
+  dígitos validada por dígito verificador, tarjeta opcional, valores
+  enmascarados por defecto (`clabe_enmascarada`, `tarjeta_enmascarada`) y
+  revelado por el endpoint auditado de feature 03.
+- Verify: `scripts/verify.sh` verde — ruff (86 archivos); pytest 80 passed (4
+  nuevos de CA-01/CA-02/CA-03); eslint+tsc; build (944.73 kB); 44 deps sin
+  deriva; paso 6 "Cobertura RLS: 15 tablas de negocio con org_isolation +
+  FORCE".
+- Archivos: `backend/apps/prensa/` (`validators`, `serializers`, `filters`,
+  `views`, `urls`), `backend/config/urls.py`,
+  `backend/tests/test_prensa_api.py`; bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/04-prensa-directorio/task.md`. Todos ⊆ allowed_files
+  ampliados (`backend/apps/prensa/`, `backend/tests/`, `backend/config/`).
+- Desviaciones: ninguna. Nota de implementación: `DELETE /medios/{id}` responde
+  405 hasta TASK-03 (eliminar definitivo exige archivado + folio); se añaden
+  endpoints CRUD de los catálogos propios para alimentar los filtros del
+  frontend. Gate humano (lógica de negocio) → `READY_FOR_REVIEW`; no se marca
+  COMPLETED hasta aprobación.
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-02)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-02 (API del directorio +
+  validación CLABE). Se marca COMPLETED.
+- Verify: re-verify completo en verde al aprobar (`scripts/verify.sh`) — ruff,
+  80 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en 15
+  tablas con org_isolation + FORCE.
+- Estado: TASK-02 COMPLETED; siguiente TASK-03 (archivar, eliminar y
+  reasignar), `gate: humano`. `current-task.json` queda en IDLE (arranque en
+  frío); puede iniciarse con `/start-task`.
+
+## 2026-12-04 — 04-prensa-directorio TASK-03 (Trabajador)
+
+- Entregable: acciones de archivar (`POST medios/{id}/archivar`),
+  desarchivar (reversible), archivar en bloque
+  (`POST medios/archivar-multiple`, `ids`, máx 20, transaccional) y eliminar
+  definitivo (`DELETE medios/{id}`: solo Admin, exige archivado previo +
+  `folio_confirmacion`, cascada a contactos/cuentas y registra `audit_log`
+  `eliminar`). Reasignación en bloque
+  (`POST /api/v1/prensa/reasignar-responsable`, solo Admin, una transacción)
+  y servicio `prensa.services.tiene_obligaciones_abiertas(medio) -> False`
+  con interfaz estable para 05; archivar/eliminar quedan bloqueados si hay
+  obligaciones.
+- Verify: `scripts/verify.sh` verde — ruff (88 archivos); pytest 88 passed
+  (+8 nuevos de CA-04/CA-05/CA-06); eslint+tsc; build (944.73 kB); 44 deps
+  sin deriva; paso 6 "Cobertura RLS: 15 tablas de negocio con org_isolation +
+  FORCE".
+- Archivos: `backend/apps/prensa/services.py` (nuevo),
+  `backend/apps/prensa/views.py`, `backend/apps/prensa/urls.py`,
+  `backend/tests/test_prensa_acciones.py` (nuevo); bookkeeping
+  `progress/current-task.json`, `progress/history.md`,
+  `spec/features/04-prensa-directorio/task.md`. Todos ⊆ allowed_files
+  (`backend/apps/prensa/`, `backend/tests/`, `backend/config/`).
+- Desviaciones: ninguna. Nota: `HistorialPostura` conserva su protección
+  append-only; la cascada de borrado la ejecuta el trigger de integridad y no
+  requiere el privilegio revocado a `sigot_app`.
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-03)
+
+- **Decisión del Humano (2026-12-04):** aprueba TASK-03 (archivar, eliminar y
+  reasignar). Se marca COMPLETED.
+- Verify: re-verify completo en verde al aprobar (`scripts/verify.sh`) — ruff,
+  88 pytest, eslint+tsc, build (944.73 kB), 44 deps sin deriva, RLS en 15
+  tablas con org_isolation + FORCE.
+- Estado: TASK-03 COMPLETED; siguiente TASK-04 (frontend Refine del
+  directorio), `gate: auto`. `current-task.json` queda en IDLE (arranque en
+  frío); puede iniciarse con `/start-task`.
+
+## 2026-12-04 — ISSUE (04-prensa-directorio TASK-04)
+
+- **Hallazgo (reportado por el Trabajador en su entrega, 2026-12-04):** el
+  `plan.md` §Frontend exige "show con tabs (datos, contactos, cuentas,
+  historial de postura)", pero la sección §API nunca definió endpoint de
+  contactos y ninguna tarea TASK-01…06 lo tenía en su entregable. La tab
+  Contactos de `MedioShow` quedó con un aviso ("el backend aún no expone los
+  contactos") porque el Trabajador no podía tocar backend
+  (`allowed_files: ["frontend/src/"]`) — actuación correcta: reportó el vacío
+  en lugar de improvisar fuera de sus allowed_files.
+- **Causa raíz:** vacío de planeación del Orquestador entre TASK-02 (API, sin
+  contactos en su entregable) y TASK-04 (frontend, con tab de contactos).
+  Cuarta ocurrencia del patrón "entregable que no cabe en lo planeado".
+- **Decisión del Humano (2026-12-04):** resolver con una nueva **TASK-04B —
+  API y UI de contactos del medio** (gate humano), insertada antes de TASK-05.
+  El Orquestador actualizó `task.md` (inserción con **supersede**), `plan.md`
+  §API (endpoint `medios/{id}/contactos/` con **supersede** fechado) y
+  reapuntó `current-task.json` a TASK-04B.
+- **Nota operativa:** el puntero quedó en TASK-05 tras el `/close-task` de
+  TASK-04 porque el avance automático de `gate: auto` copió la primera tarea
+  en `TODO` del `task.md` en ese momento (TASK-04B aún no existía). Comportamiento
+  correcto del arnés; se corrigió reapuntando el puntero al insertar la tarea.
+- **Mejora de proceso (ley 12, candidata firme):** al redactar/ratificar un
+  `plan.md`, aplicar checklist cruzado frontend↔backend: cada elemento de UI
+  del §Frontend (tabs, listados, diálogos) debe tener su endpoint
+  correspondiente explícito en §API, y cada tarea debe poder entregar lo que
+  promete dentro de sus `allowed_files`.
+- Estado: TASK-04B en `TODO`, lista para `/start-task` en sesión limpia de
+  Trabajador. Gate humano (lógica de negocio / API).
+
+## 2026-12-04 — 04-prensa-directorio TASK-04 (Trabajador)
+
+- Entregable: recurso Refine `prensa/medios` — lista con DataGrid y filtros
+  (folio, nombre, tipo, rubro, estatus, postura, municipio, activos/archivados),
+  create/edit con react-hook-form, show con tabs (datos, contactos, cuentas,
+  historial de postura), archivar/desarchivar individual y en bloque (≤20),
+  eliminación definitiva con confirmación por folio (solo Admin) y componente
+  de revelado de CLABE/tarjeta (auto-oculta 10 s + copiar); responsivo móvil.
+- Verify: `scripts/verify.sh` verde — ruff (88 archivos); pytest 88 passed;
+  eslint+tsc OK; build OK (1.53 MB); 44 deps sin deriva; RLS en 15 tablas con
+  org_isolation + FORCE. No bloqueante: warning de chunk >500 kB y aviso de
+  React Compiler por `react-hook-form`.
+- Archivos: frontend/src/App.tsx, frontend/src/authProvider.ts,
+  frontend/src/dataProvider.ts, frontend/src/dataProvider.test.ts,
+  frontend/src/lib/prensa.ts, frontend/src/components/MedioForm.tsx,
+  frontend/src/components/RevealField.tsx,
+  frontend/src/pages/medios/{MedioList,MedioCreate,MedioEdit,MedioShow}.tsx.
+  Todos ⊆ allowed_files (`frontend/src/`). Bookkeeping:
+  progress/current-task.json, progress/history.md,
+  spec/features/04-prensa-directorio/task.md.
+- Desviaciones: ninguna de producto. Nota: la pestaña Contactos muestra un
+  aviso porque el backend aún no expone endpoint de contactos del medio; se
+  habilitará cuando el API los publique. `dataProvider` se adaptó a DRF
+  (page/page_size, filtros planos y trailing slash) para que la lista funcione
+  contra los viewsets. Gate `auto` → COMPLETED; siguiente TASK-05 (seed).
+
+## 2026-12-04 — 04-prensa-directorio TASK-04B (Trabajador)
+
+- Entregable: endpoints anidados `medios/{id}/contactos/` (CRUD; un solo
+  `principal` por medio vía constraint parcial `prensa_contacto_principal_uniq`)
+  con los canales teléfonos/correos/redes del contacto gestionados vía app
+  `genericos` (expuestos anidados de solo lectura). Limpieza de canales al
+  eliminar contacto y al eliminación definitiva del medio (sin FK polimórfica).
+  Tests de API y tab Contactos de `MedioShow` consumiendo el endpoint (reemplaza
+  el aviso), responsivo móvil.
+- Verify: `scripts/verify.sh` verde — ruff check+format OK; pytest 92 passed;
+  eslint+tsc OK; build OK (1.53 MB); 44 deps sin deriva; RLS en 15 tablas con
+  org_isolation + FORCE. Avisos no bloqueantes preexistentes: chunk >500 kB y
+  warning de React Compiler por `react-hook-form`.
+- Archivos: backend/apps/prensa/serializers.py,
+  backend/apps/prensa/services.py, backend/apps/prensa/views.py,
+  backend/tests/test_prensa_contactos.py, frontend/src/lib/prensa.ts,
+  frontend/src/pages/medios/MedioShow.tsx. Todos ⊆ allowed_files. Bookkeeping:
+  progress/current-task.json, progress/history.md,
+  spec/features/04-prensa-directorio/task.md.
+- Desviaciones: ninguna de producto. Los canales genéricos no tienen FK a
+  `prensa.Contacto` (relación polimórfica por `content_type`/`object_id`), por
+  lo que la eliminación los limpia explícitamente con
+  `services.eliminar_canales_contacto`/`eliminar_canales_medio` para no dejar
+  huérfanos; queda dentro del alcance del entregable. Gate humano aprobado por
+  el Humano 2026-12-04 → COMPLETED.
+
+## 2026-12-04 — 04-prensa-directorio TASK-05 (Trabajador)
+
+- Entregable: comando `seed_prensa_demo --org <slug> [--responsable <email>]`,
+  idempotente por nombre, que crea 126 medios ficticios con variedad de tipos,
+  rubros, estatus, posturas, recurrencias, montos y municipios de Yucatán; si no
+  hay catálogos cargados invoca `seed_catalogos`; documentado como solo
+  DEV/staging (misión, principio 4). Test de CA-08 (variedad + idempotencia).
+- Verify: `scripts/verify.sh` verde — ruff check+format (94 archivos); pytest 93
+  passed; eslint+tsc OK; build OK (1.53 MB); 44 deps sin deriva; RLS en 15
+  tablas con org_isolation + FORCE. Avisos no bloqueantes preexistentes: chunk
+  >500 kB y warning de React Compiler por `react-hook-form`.
+- Archivos: backend/apps/prensa/management/ (commands/seed_prensa_demo.py,
+  tests/test_seed_prensa_demo.py y `__init__.py` de paquetes). Todos ⊆
+  allowed_files. Bookkeeping: progress/current-task.json, progress/history.md,
+  spec/features/04-prensa-directorio/task.md.
+- Desviaciones: ninguna. Gate `auto`; aprobación del Humano registrada
+  2026-12-04 y tarea marcada COMPLETED. Siguiente: TASK-06 (auditoría de cierre,
+  Revisor en sesión aparte), gate humano.
+
+## 2026-12-04 — 04-prensa-directorio TASK-06 (Revisor, solo lectura)
+
+- Entregable: auditoría de cierre de la feature. Verify completo en verde:
+  BD+init idempotente; ruff (94 archivos); 93 pytest; eslint+tsc; build
+  (1.53 MB); 44 deps sin deriva; RLS en 15 tablas con org_isolation + FORCE.
+- Diff acotado (`105255e..HEAD`, 37 archivos): todo el código de producto cae
+  en los `allowed_files` acumulados (`backend/apps/prensa/`, `backend/tests/`,
+  `backend/config/`, `frontend/src/`); sin cambios en lockfiles, `pyproject.toml`,
+  `package.json`, `scripts/` ni CI. Config tocada: +2 líneas (INSTALLED_APPS en
+  `settings/base.py` y montaje `/api/v1/prensa/` en `config/urls.py`), ambas
+  autorizadas y documentadas como corrección en `task.md`. Fuera de producto
+  solo bookkeeping (`progress/`, `spec/features/04-prensa-directorio/plan.md` y
+  `task.md`; `plan.md` con **supersede** del endpoint de contactos).
+- Checklist: CA-01 OK (folio correlativo por org); CA-02 OK (historial
+  append-only con REVOKE de UPDATE/DELETE a `sigot_app`); CA-03 OK (CLABE con
+  dígito verificador, cifrado en reposo, enmascarado y revelado auditado);
+  CA-04 OK (archivar individual/múltiple ≤20, oculta, reversible, bloqueo por
+  obligaciones vía servicio stub); CA-05 OK (eliminar solo Admin, archivado
+  previo + folio, cascada a contactos/cuentas, `audit_log`); CA-06 OK
+  (reasignación en bloque en una transacción); CA-08 OK (seed 126 con variedad
+  e idempotencia).
+- **Veredicto: CON HALLAZGOS (1).** CA-07: en `MedioList.tsx` a 375 px siguen
+  visibles columnas de ancho fijo (`folio`+`nombre`+`estatus`+`archivado`+
+  `acciones`+checkbox ≈ 690 px) que fuerzan scroll horizontal dentro del
+  `DataGrid`; `MedioShow`/`MedioForm` sí usan layouts `xs:1fr` responsivos.
+- Gate humano (cierre de feature): `READY_FOR_REVIEW`, pendiente de decisión del
+  Humano. No se modifica código (Revisor solo lectura).
+
+## 2026-12-04 — Aprobación del Humano (04-prensa-directorio TASK-06)
+
+- **Decisión del Humano (2026-12-04):** aprueba el cierre de la feature
+  04-prensa-directorio aun con el hallazgo CA-07 (scroll interno del DataGrid en
+  móvil), aceptándolo como no bloqueante para esta iteración. TASK-06 pasa a
+  COMPLETED.
+
+## 2026-12-04 — Cierre de feature 04-prensa-directorio (métricas y proceso)
+
+- Métricas (aproximadas, ley 12): tokens ~70–90k (estimado, no instrumentado,
+  incluye la auditoría y su re-verify); tiempo ~1 sesión intensa. Subtareas de
+  corrección: 0 en código; 1 ISSUE de planeación resuelto por el Orquestador con
+  TASK-04B (endpoint de contactos ausente; **supersede** de la secuencia
+  original); 1 hallazgo de auditoría (CA-07) aceptado por el Humano como no
+  bloqueante.
+- Mejora de proceso aplicada: auditoría de cierre en sesión aparte (Revisor solo
+  lectura) con verify completo verde, diff acotado a los `allowed_files`
+  acumulados, cero deps/config no autorizados y checklist CA-01…CA-08; el
+  hallazgo CA-07 se detectó por inspección del código de UI, que el verify
+  automático no cubre.
+- Estado: **feature 04-prensa-directorio CERRADA** (aprobación del Humano
+  2026-12-04). Siguiente: 05-prensa-pagos (desbloqueada por la ley 11; el
+  Orquestador puede ratificar su `plan.md`).
+
+## 2026-12-04 — ISSUE (02-core-auth, hotfix): login roto en runtime por privilegios en `core_audit_log`
+
+- Origen: prueba manual del Humano del entorno dev completo (feature 04 cerrada).
+- Síntoma: `POST /api/v1/auth/login` responde 500; credenciales válidas.
+- Causa raíz: `apps/core/audit.py::log()` hace
+  `AuditLog.objects...select_for_update().first()`; `SELECT ... FOR UPDATE`
+  exige privilegio UPDATE, pero la migración `0003_auditlog.py` (append-only,
+  CA-02) hace `REVOKE UPDATE, DELETE ... FROM sigot_app`. El lock de AuditLog
+  es redundante: `Organization.objects.select_for_update()` ya es el mutex por
+  organización que serializa la cadena.
+- Por qué no lo detectó verify: pytest corre como `sigot_migrate`
+  (`DATABASE_URL_MIGRATE`), que tiene UPDATE; el rol de runtime `sigot_app`
+  nunca se ejercita en este camino. **Deuda de proceso registrada:** verify
+  debe incluir al menos un test de humo de autenticación ejecutado como
+  `sigot_app`.
+- Vía: formal. Se abre `02-core-auth` TASK-HOTFIX-01 (gate humano: auth).
+
+## 2026-12-04 — 02-core-auth TASK-HOTFIX-01 (Trabajador)
+
+- Entregable: eliminado el `select_for_update()` sobre `AuditLog` en
+  `audit.log()` (el mutex por organización sobre `Organization` ya serializa
+  la cadena; el lock era redundante e ilegal para `sigot_app`, que tiene
+  UPDATE revocado en la tabla append-only). Nuevo test de regresión
+  `test_runtime_role_can_append_via_the_log_sql_pattern`: ejecuta como
+  `sigot_app` el patrón SQL exacto de `audit.log()` (SELECT sin lock +
+  INSERT) y fija que `FOR UPDATE` sigue denegado.
+- Archivos: backend/apps/core/audit.py, backend/tests/test_audit_log.py.
+  Todos ⊆ allowed_files. Bookkeeping: progress/current-task.json,
+  progress/history.md, spec/features/02-core-auth/task.md.
+- Verify: OK al 3er intento (1.º ruff format; 2.º contexto RLS por autocommit
+  en el test nuevo; 3.º verde completo: ruff, 94 pytest, eslint+tsc, build,
+  44 deps sin deriva, RLS 15 tablas). Validación runtime: login real
+  `admin@demo.test` → HTTP 200 con JWT.
+- Desviaciones: ninguna. Gate `humano` (auth) → READY_FOR_REVIEW; se detiene
+  a la espera de aprobación del Humano.
+
+## 2026-12-04 — Aprobación del Humano (02-core-auth TASK-HOTFIX-01)
+
+- **Decisión del Humano (2026-12-04):** aprueba el hotfix tras validar el
+  acceso end-to-end (registro, login y directorio funcionando). TASK-HOTFIX-01
+  pasa a COMPLETED.
+- Puntero restaurado: `current-task.json` vuelve a `05-prensa-pagos` IDLE.
+
+## 2026-12-04 — ISSUE (proceso/DX): fricciones del arranque en frío del entorno dev
+
+- Origen: aprobado por el Humano 2026-12-04 tras la sesión de prueba manual del
+  entorno completo. Hallazgos detectados durante el aprovisionamiento de la
+  organización demo; ninguno bloqueante una vez conocida la ruta.
+- **DX-1 — Sin alta codificada de la primera organización.** No existe comando
+  ni documentación para crear el primer tenant; se resolvió por shell de
+  Django con `set_config('app.current_org_id', ...)` manual dentro de una
+  transacción (la FORCE RLS de `core_organization` lo exige). Candidato:
+  comando `create_organization` (o seed de arranque DEV) que encapsule ese
+  patrón.
+- **DX-2 — `seed_catalogos` solo corre como rol de migración.** `sigot_app`
+  tiene solo SELECT en catálogos (por diseño, 03-core-soporte), pero
+  `seed_prensa_demo` invoca `seed_catalogos` internamente y falla con
+  `permission denied` si se corre con el rol de runtime. Ruta actual:
+  `DATABASE_URL=$DATABASE_URL_MIGRATE python manage.py seed_catalogos` antes
+  del seed de prensa. Candidato: documentarlo en el comando/Makefile o
+  parametrizar el seed para usar la conexión de migración.
+- **DX-3 — El proxy de Vite no refleja cambios de config en caliente.** El
+  contenedor frontend quedó sirviendo una config vieja sin el proxy `/api`
+  (404 en `/api/v1/auth/register`) hasta `docker compose restart frontend`.
+  Candidato: nota en Makefile/docs (o healthcheck que valide el proxy).
+- **Deuda de proceso (ya anotada en el ISSUE del hotfix, se ratifica aquí):**
+  verify corre pytest como `sigot_migrate` y no ejercita el rol de runtime
+  `sigot_app`; el hotfix 2026-12-04 añadió un test con ese rol, pero falta una
+  puerta sistemática (p. ej. humo de autenticación como `sigot_app` en
+  verify.sh).
+- Estado: registrados; a la espera de priorización del Humano (no hay tarea
+  activa; `current-task.json` sigue en 05-prensa-pagos IDLE).
+
+## 2026-12-04 — Ratificación del plan de 05-prensa-pagos (Orquestador)
+
+- Ley 11: desbloqueada (04 cerrada con auditoría verde + aprobación del
+  Humano). Plan y tareas revisados contra los aprendizajes de 04 y del hotfix.
+- Ajustes aplicados a `task.md` (marcados con **supersede** en TASK-01):
+  (1) vacío de planeación — el plan §Anulación exige "tabla de notificaciones
+  mínima" y `LineaPago` referencia `forma_pago` (catálogo propio), pero
+  TASK-01 no listaba `Notificacion` ni `FormaPago`; se añaden;
+  (2) se aclara que `backend/config/` NO hace falta (app ya registrada y
+  montada en 04);
+  (3) **mejora de proceso de la feature (ley 12):** tests de privilegios de
+  runtime como `sigot_app` en TASK-01 (patrón del hotfix 2026-12-04), para que
+  verify deje de enmascarar errores de privilegios del rol de runtime.
+- Verificado: `StoredFile` (03-core-soporte) existe para `Evidencia`;
+  `tiene_obligaciones_abiertas` (stub de 04) se implementa en TASK-02.
+- Estado: plan RATIFICADO. `current-task.json` sigue IDLE; TASK-01 lista para
+  `/start-task` (gate humano: migraciones/DDL).
